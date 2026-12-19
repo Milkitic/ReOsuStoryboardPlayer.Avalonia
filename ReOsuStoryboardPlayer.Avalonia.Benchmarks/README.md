@@ -2,6 +2,17 @@
 
 Run these commands from the solution root with a Release build. The benchmark leaves normal playback timing unchanged.
 
+## MP4 throughput on Windows x64
+
+```text
+dotnet run -c Release --project ReOsuStoryboardPlayer.Avalonia.Benchmarks -- --export "D:\maps\song" "D:\clips\song.mp4"
+dotnet run -c Release --project ReOsuStoryboardPlayer.Avalonia.Benchmarks -- --export "D:\maps\song" "D:\clips\intel.mp4" Intel H264
+```
+
+Use a new output filename for each run. The optional encoder is `Automatic` (default), `Nvidia`, `Amd`, `Intel`, `Direct3D12`, `MediaFoundation` or `Software`. The optional codec is `H264` (default) or `Hevc`. Select an encoder explicitly to disable fallback.
+
+This measures the same export service as the dialog at 1920 × 1080, 60 fps, 60,000 kb/s with the original audio converted to AAC. `LoadMs` measures opening the map and audio. `ExportSeconds` includes the separate storyboard load, drawing, readback, conversion, encoding, muxing and final file replacement. `Fps` counts output frames per wall second and `Speed` is the duration divided by export time. Compare one export at a time with the same input and codec.
+
 ## Window playback
 
 ```text

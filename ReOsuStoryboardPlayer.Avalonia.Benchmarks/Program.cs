@@ -1,12 +1,14 @@
 using System.Diagnostics;
 using System.Globalization;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Avalonia.Skia;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using ReOsuStoryboardPlayer.Avalonia.Models;
 using ReOsuStoryboardPlayer.Avalonia.Services.Audio;
+using ReOsuStoryboardPlayer.Avalonia.Services.Export;
 using ReOsuStoryboardPlayer.Avalonia.Services.Render;
 using ReOsuStoryboardPlayer.Avalonia.Services.Storyboards;
 using ReOsuStoryboardPlayer.Avalonia.UI.Controls;
@@ -36,11 +38,21 @@ internal static class Program
         if (args is ["--core", var csv, _, ..] && Path.GetExtension(csv).Equals(".csv", StringComparison.OrdinalIgnoreCase))
             return ScriptBenchmark.Run(csv, args[2..], Rate);
 
+        var export = args is ["--export", ..];
+        var encoder = VideoEncoder.Automatic;
+        var codec = VideoCodec.H264;
+        if (export)
+            args = args[1..];
         if (args.Length < 2 || !Directory.Exists(args[0]) ||
-            args.Skip(2).Any(arg => arg is not ("--serial" or "--sync-seconds")))
+            (export
+                ? args.Length > 4 || !Path.GetExtension(args[1]).Equals(".mp4", StringComparison.OrdinalIgnoreCase) ||
+                    File.Exists(args[1]) || (args.Length >= 3 && !TryParseName(args[2], out encoder)) ||
+                    (args.Length == 4 && !TryParseName(args[3], out codec))
+                : args.Skip(2).Any(arg => arg is not ("--serial" or "--sync-seconds"))))
         {
             Console.Error.WriteLine("Usage: Benchmarks <beatmap directory> <output.csv> [--serial] [--sync-seconds]");
             Console.Error.WriteLine("       Benchmarks --core <output.csv> <script or directory> [...]");
+            Console.Error.WriteLine("       Benchmarks --export <beatmap directory> <new file.mp4> [encoder] [codec]");
             return 2;
         }
 
@@ -49,12 +61,18 @@ internal static class Program
             lifetime.Startup += (_, _) =>
             {
                 lifetime.MainWindow.ShowActivated = false;
+                if (export)
+                {
+                    lifetime.MainWindow.ShowInTaskbar = false;
+                    lifetime.MainWindow.WindowStartupLocation = WindowStartupLocation.Manual;
+                    lifetime.MainWindow.Position = new PixelPoint(-16000, -16000);
+                }
                 Dispatcher.UIThread.Post(async () =>
                 {
                     try
                     {
                         await Run((App)Application.Current, args[0], args[1],
-                            args.Contains("--serial"), args.Contains("--sync-seconds"));
+                            args.Contains("--serial"), args.Contains("--sync-seconds"), export ? encoder : null, codec);
                         lifetime.Shutdown(0);
                     }
                     catch (Exception e)
@@ -67,7 +85,11 @@ internal static class Program
         });
     }
 
-    private static async Task Run(App app, string input, string output, bool serial, bool syncSeconds)
+    private static bool TryParseName<T>(string name, out T value) where T : struct, Enum =>
+        Enum.TryParse(name, true, out value) && name.Equals(Enum.GetName(value), StringComparison.OrdinalIgnoreCase);
+
+    private static async Task Run(App app, string input, string output, bool serial, bool syncSeconds,
+        VideoEncoder? encoder, VideoCodec codec)
     {
         var start = Stopwatch.GetTimestamp();
         var services = app.RootServiceProvider;
@@ -79,6 +101,23 @@ internal static class Program
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         while (!audio.IsAvaliable)
             await Task.Delay(10, timeout.Token);
+
+        if (encoder.HasValue)
+        {
+            var exporter = services.GetRequiredService<IVideoExporter>();
+            var options = new VideoExportOptions(Path.GetFullPath(output), Width, 1080, Rate, 60_000, 0,
+                VideoExportOptions.FullDurationMs(sb, audio.Duration), codec, encoder.Value, true);
+            var progress = new ExportProgress();
+            var loaded = Stopwatch.GetTimestamp();
+            Console.WriteLine($"ExportMap={sb.Info.osu_file_path} Objects={sb.ObjectList.Count} Frames={options.FrameCount}");
+            await exporter.ExportAsync(sb, new StoryboardPlayerSetting(), options, progress, default);
+            var seconds = Stopwatch.GetElapsedTime(loaded).TotalSeconds;
+            Console.WriteLine($"ExportResult Encoder={progress.Encoder} Codec={codec} DurationMs={options.EndMs} Frames={options.FrameCount} " +
+                $"LoadMs={Stopwatch.GetElapsedTime(start, loaded).TotalMilliseconds:F0} ExportSeconds={seconds:F3} " +
+                $"Fps={options.FrameCount / seconds:F1} Speed={options.EndMs / 1000d / seconds:F2} " +
+                $"Bytes={new FileInfo(output).Length}");
+            return;
+        }
 
         // A generated background can extend almost to int.MaxValue. Only real events
         // should extend the run past the end of the audio. Their end time is inclusive.
@@ -111,6 +150,12 @@ internal static class Program
         });
         var frames = await result.Task;
         WriteResults(frames, output);
+    }
+
+    private sealed class ExportProgress : IProgress<VideoExportProgress>
+    {
+        public VideoEncoder Encoder { get; private set; }
+        public void Report(VideoExportProgress progress) => Encoder = progress.Encoder;
     }
 
     private static void WriteResults(Frame[] frames, string output)

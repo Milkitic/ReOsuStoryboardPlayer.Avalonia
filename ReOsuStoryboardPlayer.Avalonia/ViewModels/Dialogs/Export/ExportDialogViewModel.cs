@@ -12,7 +12,6 @@ using CommunityToolkit.Mvvm.Input;
 using ReOsuStoryboardPlayer.Avalonia.Models;
 using ReOsuStoryboardPlayer.Avalonia.Services.Export;
 using ReOsuStoryboardPlayer.Avalonia.Services.Storyboards;
-using ReOsuStoryboardPlayer.Core.Base;
 
 namespace ReOsuStoryboardPlayer.Avalonia.ViewModels.Dialogs.Export;
 
@@ -64,11 +63,7 @@ public sealed partial class ExportDialogViewModel : DialogViewModelBase
         this.storyboard = storyboard;
         this.settings = settings;
         Encoder = Encoders[0];
-        // Generated backgrounds can extend to int.MaxValue. Only real events can extend the song.
-        var lastEvent = storyboard.ObjectList
-            .Where(obj => obj is not StoryboardBackgroundObject && obj.FrameEndTime < int.MaxValue)
-            .Select(obj => obj.FrameEndTime).DefaultIfEmpty().Max();
-        durationMs = Math.Max((int)Math.Ceiling(duration.TotalMilliseconds), lastEvent + 1);
+        durationMs = VideoExportOptions.FullDurationMs(storyboard, duration);
         End = durationMs.ToString(CultureInfo.InvariantCulture);
     }
 

@@ -1,8 +1,10 @@
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using ReOsuStoryboardPlayer.Avalonia.Models;
 using ReOsuStoryboardPlayer.Avalonia.Services.Storyboards;
+using ReOsuStoryboardPlayer.Core.Base;
 
 namespace ReOsuStoryboardPlayer.Avalonia.Services.Export;
 
@@ -23,6 +25,15 @@ public sealed record VideoExportOptions(
     int Width, int Height, int FramesPerSecond, int VideoKbps,
     int StartMs, int EndMs, VideoCodec Codec, VideoEncoder Encoder, bool IncludeAudio)
 {
+    public static int FullDurationMs(StoryboardInstance storyboard, TimeSpan duration)
+    {
+        // Generated backgrounds can extend to int.MaxValue. Real events include their last millisecond.
+        var lastEvent = storyboard.ObjectList
+            .Where(obj => obj is not StoryboardBackgroundObject && obj.FrameEndTime < int.MaxValue)
+            .Select(obj => obj.FrameEndTime).DefaultIfEmpty().Max();
+        return Math.Max((int)Math.Ceiling(duration.TotalMilliseconds), lastEvent + 1);
+    }
+
     // Sample [start, end) directly from the frame number. Never accumulate a rounded frame interval.
     public int FrameCount => checked((int)(((long)(EndMs - StartMs) * FramesPerSecond + 999) / 1000));
     public double TimeAt(int frame) => StartMs + frame * 1000d / FramesPerSecond;
