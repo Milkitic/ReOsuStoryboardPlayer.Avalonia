@@ -16,7 +16,21 @@ Windows: [x64](https://mikirasora.github.io/ReOsuStoryboardPlayer.Avalonia/downl
 * UI Framework: [Avalonia](https://github.com/AvaloniaUI/Avalonia)
 * Rendering Implementation: [SkiaSharp](https://github.com/mono/SkiaSharp)
 * Storyboard Implementation: [ReOsuStoryboardPlayer.Core](https://github.com/MikiraSora/ReOsuStoryboardPlayer/tree/master/ReOsuStoryboardPlayer.Core)
-* Audio Implementation:[Windows MediaPlayer](https://learn.microsoft.com/zh-cn/uwp/api/windows.media.playback.mediaplayer) / [WASAPI&Media Foundation Powered by DirectNAot](https://github.com/smourier/DirectNAot) / [WebAudio](https://developer.mozilla.org/zh-CN/docs/Web/API/Web_Audio_API)
+* [NAudio.Core](https://www.nuget.org/packages/NAudio.Core/3.4.0) for playback, [NLayer](https://github.com/naudio/NLayer) for MP3 and [NAudio.Vorbis](https://www.nuget.org/packages/NAudio.Vorbis/3.0.0) for Ogg Vorbis
+
+### Audio playback
+
+Windows, Android and the browser share the MP3, Vorbis and WAV playback code. The player reads the beatmap's lead-in as silence, so time zero is the start of the song. Playback follows the output device clock. Pausing or seeking discards queued audio, including the resampler's buffered samples.
+
+| Platform | Output | Other formats depend on |
+| --- | --- | --- |
+| Windows | [NAudio.Wasapi](https://www.nuget.org/packages/NAudio.Wasapi/3.4.0) in shared mode | Media Foundation |
+| Android | AudioTrack streaming float samples | MediaCodec |
+| Browser | Web Audio, with the decoded track held in an AudioBuffer | The browser's built-in codecs |
+
+**Audio sample rate** defaults to 48,000 Hz. Set it to `-1` to retain the source rate in the shared decoder. On Windows, **Audio buffering** requests the lowest available shared-mode latency for **Minimal**, a 35 ms buffer for **Default**, or 100 ms for **Maximal**. If the device or format does not support low latency, **Minimal** falls back to the default buffer. Reopen the storyboard to apply these settings.
+
+MP4 export reads the original song independently. Playback volume, mute, sample rate and buffering do not change the exported audio.
 
 ### Export MP4 on Windows x64
 

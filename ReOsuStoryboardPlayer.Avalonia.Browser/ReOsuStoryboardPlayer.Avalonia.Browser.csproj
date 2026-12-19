@@ -66,6 +66,7 @@
         <Exec Command="npm ci --ignore-scripts --no-audit --no-fund" />
     </Target>
     <ItemGroup>
+        <Content Include="../licenses/Audio.txt" Link="wwwroot/licenses/Audio.txt" CopyToPublishDirectory="PreserveNewest" />
         <Content Include="node_modules/mediabunny/dist/bundles/mediabunny.min.mjs"
                  Link="wwwroot/vendor/mediabunny.js" CopyToPublishDirectory="PreserveNewest" />
         <Content Include="node_modules/mediabunny/LICENSE"

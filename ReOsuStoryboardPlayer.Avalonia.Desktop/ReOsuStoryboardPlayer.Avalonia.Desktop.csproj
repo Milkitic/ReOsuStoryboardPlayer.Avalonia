@@ -31,6 +31,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <None Include="..\licenses\Audio.txt" Link="licenses\Audio.txt" CopyToPublishDirectory="PreserveNewest" />
         <None Include="$(PkgFFmpeg_AutoGen_Bindings_DynamicallyLinked)\LICENSE.txt"
               Link="licenses\FFmpeg.AutoGen.txt" CopyToPublishDirectory="PreserveNewest" />
         <None Include="$(PkgTqkLibrary_FFmpeg_Gpl3_Native_Win_x64)\docs\LICENSE.txt"
