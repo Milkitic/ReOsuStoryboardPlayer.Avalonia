@@ -44,7 +44,7 @@
             </Border.CacheMode>
             <Grid Margin="14,10" RowDefinitions="Auto,Auto,Auto">
                 <!--Info-->
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
                     <Button Classes="IconButton" Command="{Binding ReturnHomeCommand}"
                             IsEnabled="{Binding !LoadStoryboardInstanceCommand.IsRunning}"
                             AutomationProperties.Name="Back to home" ToolTip.Tip="Back to home">
@@ -60,6 +60,11 @@
                             </MultiBinding>
                         </TextBlock.Text>
                     </TextBlock>
+                    <Button Grid.Column="2" Classes="IconButton" Command="{Binding ExportVideoCommand}"
+                            IsVisible="{Binding CanExportVideo}" IsEnabled="{Binding AudioPlayer.IsAvaliable}"
+                            AutomationProperties.Name="Export MP4" ToolTip.Tip="Export MP4">
+                        <ic:SymbolIcon FontSize="20" Symbol="ArrowExport" IconVariant="Filled" />
+                    </Button>
                 </Grid>
                 <!--Control Buttons-->
                 <FlexPanel Grid.Row="1" Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"

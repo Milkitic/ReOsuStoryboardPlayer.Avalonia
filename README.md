@@ -18,6 +18,18 @@ Windows: [x64](https://mikirasora.github.io/ReOsuStoryboardPlayer.Avalonia/downl
 * Storyboard Implementation: [ReOsuStoryboardPlayer.Core](https://github.com/MikiraSora/ReOsuStoryboardPlayer/tree/master/ReOsuStoryboardPlayer.Core)
 * Audio Implementation:[Windows MediaPlayer](https://learn.microsoft.com/zh-cn/uwp/api/windows.media.playback.mediaplayer) / [WASAPI&Media Foundation Powered by DirectNAot](https://github.com/smourier/DirectNAot) / [WebAudio](https://developer.mozilla.org/zh-CN/docs/Web/API/Web_Audio_API)
 
+### Export MP4 on Windows x64
+
+Open a storyboard and select **Export MP4** at the right of its title in the playback controls. Choose a destination with **Browse**, then select **Export**. Playback pauses while the dialog is open and resumes from the same position if it was playing. Cancelling an export leaves the destination untouched.
+
+* Set an even width and height, frame rate, video bitrate in kb/s and start and end times in milliseconds. The first frame uses the start time and the end time is exclusive. The default range includes the song and any later storyboard events.
+* Choose H.264 or H.265 (HEVC). **Automatic** tries NVIDIA NVENC, AMD AMF, Intel Quick Sync, Windows Media Foundation and Direct3D 12 Video, then falls back to software. A specific encoder requires a compatible device and driver for the selected settings.
+* **Include original audio** encodes the source track from a folder or archive as stereo AAC at 48 kHz and 192 kb/s. Playback mute and volume do not affect the file.
+
+The export worker runs the storyboard renderer on a separate Skia surface using ANGLE or software. It uses the current widescreen, filtering and antialiasing settings. The export clock is independent of playback speed, display refresh, window size and the FPS overlay.
+
+The desktop project uses [FFmpeg.AutoGen](https://github.com/Ruslan-B/FFmpeg.AutoGen) with [FFmpeg 9.0.2 shared libraries for Windows x64](https://www.nuget.org/packages/TqkLibrary.FFmpeg.Gpl3.Native.Win.x64/9.0.2) (GPL-3.0-or-later). NuGet supplies the DLLs. Keep them and the bundled license notices with the published app. Export does not invoke a command-line executable.
+
 ### Playback frame rate
 
 Playback follows the platform refresh rate by default. In **Player Settings**, uncheck **Sync to display refresh rate** to set a playback FPS limit.

@@ -5,11 +5,13 @@ using Microsoft.Extensions.Logging;
 using ReOsuStoryboardPlayer.Avalonia.Models;
 using ReOsuStoryboardPlayer.Avalonia.Services.Audio;
 using ReOsuStoryboardPlayer.Avalonia.Services.Dialog;
+using ReOsuStoryboardPlayer.Avalonia.Services.Export;
 using ReOsuStoryboardPlayer.Avalonia.Services.Navigation;
 using ReOsuStoryboardPlayer.Avalonia.Services.Render;
 using ReOsuStoryboardPlayer.Avalonia.Services.Storyboards;
 using ReOsuStoryboardPlayer.Avalonia.Services.Window;
 using ReOsuStoryboardPlayer.Avalonia.Utils.MethodExtensions;
+using ReOsuStoryboardPlayer.Avalonia.ViewModels.Dialogs.Export;
 using System;
 using System.ComponentModel;
 using System.Threading;
@@ -26,6 +28,8 @@ public partial class PlayPageViewModel : PageViewModelBase
     private readonly IWindowManager windowManager;
     private readonly IPageNavigationManager navigation;
     private readonly IRenderManager renderManager;
+    private readonly IVideoExporter exporter;
+    public bool CanExportVideo => exporter != null;
     private readonly string homeWindowTitle;
 
     [ObservableProperty]
@@ -72,7 +76,8 @@ public partial class PlayPageViewModel : PageViewModelBase
         IWindowManager windowManager,
         IAudioManager audioManager,
         IPageNavigationManager navigation,
-        IRenderManager renderManager)
+        IRenderManager renderManager,
+        IVideoExporter exporter = null)
     {
         this.dialogManager = dialogManager;
         this.storyboardLoadDialog = storyboardLoadDialog;
@@ -81,6 +86,7 @@ public partial class PlayPageViewModel : PageViewModelBase
         this.audioManager = audioManager;
         this.navigation = navigation;
         this.renderManager = renderManager;
+        this.exporter = exporter;
         homeWindowTitle = windowManager?.MainWindowTitle;
     }
 
@@ -155,6 +161,29 @@ public partial class PlayPageViewModel : PageViewModelBase
             var msg = e.Message;
             logger.LogErrorEx(e, $"open storyboard dialog exception: {e.Message}");
             await dialogManager.ShowMessageDialog(msg, DialogMessageType.Error);
+        }
+    }
+
+    [RelayCommand]
+    private async Task ExportVideo()
+    {
+        var audio = AudioPlayer;
+        if (exporter == null || StoryboardInstance == null || audio?.IsAvaliable != true)
+            return;
+
+        var resume = audio.IsPlaying;
+        if (resume)
+            audio.Pause();
+        try
+        {
+            var dialog = new ExportDialogViewModel(exporter, StoryboardInstance, StoryboardPlayerSetting, audio.Duration);
+            await dialogManager.ShowDialog(dialog);
+            await dialog.CancelPendingExport();
+        }
+        finally
+        {
+            if (resume && audio == AudioPlayer)
+                audio.Play();
         }
     }
 
