@@ -8,6 +8,7 @@
   <Project Path="ReOsuStoryboardPlayer.Avalonia.Benchmarks/ReOsuStoryboardPlayer.Avalonia.Benchmarks.csproj" />
   <Project Path="ReOsuStoryboardPlayer.Avalonia.Browser/ReOsuStoryboardPlayer.Avalonia.Browser.csproj" />
   <Project Path="ReOsuStoryboardPlayer.Avalonia.Desktop/ReOsuStoryboardPlayer.Avalonia.Desktop.csproj" />
+  <Project Path="ReOsuStoryboardPlayer.Avalonia.Desktop.Tests/ReOsuStoryboardPlayer.Avalonia.Desktop.Tests.csproj" />
   <Project Path="ReOsuStoryboardPlayer.Avalonia.Tests/ReOsuStoryboardPlayer.Avalonia.Tests.csproj" />
   <Project Path="ReOsuStoryboardPlayer.Avalonia/ReOsuStoryboardPlayer.Avalonia.csproj" />
 </Solution>

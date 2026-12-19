@@ -1,13 +1,16 @@
 ﻿using System;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using ReOsuStoryboardPlayer.Avalonia.Desktop.ServiceImplement.Export;
 using ReOsuStoryboardPlayer.Avalonia.Desktop.Utils;
 using ReOsuStoryboardPlayer.Avalonia.Desktop.Utils.Logging;
+using ReOsuStoryboardPlayer.Avalonia.Services.Export;
 using ReOsuStoryboardPlayer.Avalonia.Services.Persistences;
 using ReOsuStoryboardPlayer.Avalonia.Services.Render;
 using ReOsuStoryboardPlayer.Avalonia.Utils;
@@ -75,6 +78,8 @@ internal class Program
             .AppendDependencyInject(collection =>
                 {
                     collection.AddReOsuStoryboardPlayerAvaloniaDesktop();
+                    if (RuntimeInformation.ProcessArchitecture == Architecture.X64)
+                        collection.AddSingleton<IVideoExporter, WindowsVideoExporter>();
                     collection.AddSingleton<IPersistence>(persistence);
                     collection.AddSingleton(graphics.Presentation);
                     collection.AddSingleton<IGraphicsService>(provider =>

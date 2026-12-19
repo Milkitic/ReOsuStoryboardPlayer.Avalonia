@@ -16,8 +16,11 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="ReOsuStoryboardPlayer.Avalonia.Benchmarks" />
+        <InternalsVisibleTo Include="ReOsuStoryboardPlayer.Avalonia.Desktop.Tests" />
         <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
         <PackageReference Include="DirectNAot" Version="1.8.1" />
+        <PackageReference Include="FFmpeg.AutoGen.Bindings.DynamicallyLinked" Version="9.0.1.1" GeneratePathProperty="true" />
+        <PackageReference Include="TqkLibrary.FFmpeg.Gpl3.Native.Win.x64" Version="9.0.2" GeneratePathProperty="true" />
         <PackageReference Include="Vortice.Vulkan" Version="3.4.0" />
         <PackageReference Include="Injectio" Version="$(InjectioVersion)" />
         <PackageReference Include="MessageBox.Avalonia" Version="12.1.0" />
@@ -28,6 +31,12 @@
     </ItemGroup>
 
     <ItemGroup>
+        <None Include="$(PkgFFmpeg_AutoGen_Bindings_DynamicallyLinked)\LICENSE.txt"
+              Link="licenses\FFmpeg.AutoGen.txt" CopyToPublishDirectory="PreserveNewest" />
+        <None Include="$(PkgTqkLibrary_FFmpeg_Gpl3_Native_Win_x64)\docs\LICENSE.txt"
+              Link="licenses\FFmpeg.txt" CopyToPublishDirectory="PreserveNewest" />
+        <None Include="$(PkgTqkLibrary_FFmpeg_Gpl3_Native_Win_x64)\docs\README.md"
+              Link="licenses\FFmpeg-build.md" CopyToPublishDirectory="PreserveNewest" />
         <ProjectReference Include="..\ReOsuStoryboardPlayer.Avalonia\ReOsuStoryboardPlayer.Avalonia.csproj" />
     </ItemGroup>
 
