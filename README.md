@@ -30,6 +30,14 @@ The export worker runs the storyboard renderer on a separate Skia surface using 
 
 The desktop project uses [FFmpeg.AutoGen](https://github.com/Ruslan-B/FFmpeg.AutoGen) with [FFmpeg 9.0.2 shared libraries for Windows x64](https://www.nuget.org/packages/TqkLibrary.FFmpeg.Gpl3.Native.Win.x64/9.0.2) (GPL-3.0-or-later). NuGet supplies the DLLs. Keep them and the bundled license notices with the published app. Export does not invoke a command-line executable.
 
+### Export MP4 in a browser
+
+Use the same playback button on HTTPS or localhost. Edit the file name, then select **Export**. The browser opens its save picker if supported, otherwise it downloads the finished file. Keep the tab open until the export finishes. A browser without temporary file storage may need enough memory for the complete download.
+
+The default is 1280 × 720 at 30 fps and 8,000 kb/s. Skia draws each frame offscreen. WebCodecs encodes H.264 or HEVC with the requested acceleration preference. Actual support depends on the browser and device. The audio track uses AAC when available, with Opus as a fallback. If the browser has no supported audio encoder, uncheck **Include original audio**.
+
+Building the Browser project requires Node.js and npm. The build restores the locked [Mediabunny](https://mediabunny.dev/) package and publishes its module and license with the app. Only export loads the module. Run `node --test ReOsuStoryboardPlayer.Avalonia.Tests/*.test.mjs` to check the JavaScript helpers.
+
 ### Playback frame rate
 
 Playback follows the platform refresh rate by default. In **Player Settings**, uncheck **Sync to display refresh rate** to set a playback FPS limit.

@@ -58,4 +58,17 @@
         <AvaloniaResource Include="Assets\Fonts\NotoSansSC-VariableFont_wght.ttf" />
         <None Remove="Assets\test.osz" />
     </ItemGroup>
+
+    <!-- Ship the locked ESM bundle with the app. Only the export dialog loads it. -->
+    <Target Name="RestoreVideoMuxer" BeforeTargets="PrepareForBuild"
+            Inputs="package.json;package-lock.json"
+            Outputs="node_modules/mediabunny/dist/bundles/mediabunny.min.mjs;node_modules/mediabunny/LICENSE">
+        <Exec Command="npm ci --ignore-scripts --no-audit --no-fund" />
+    </Target>
+    <ItemGroup>
+        <Content Include="node_modules/mediabunny/dist/bundles/mediabunny.min.mjs"
+                 Link="wwwroot/vendor/mediabunny.js" CopyToPublishDirectory="PreserveNewest" />
+        <Content Include="node_modules/mediabunny/LICENSE"
+                 Link="wwwroot/vendor/mediabunny.LICENSE.txt" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
 </Project>

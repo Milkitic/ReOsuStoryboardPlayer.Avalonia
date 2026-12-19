@@ -1,0 +1,8 @@
+{
+  "name": "reosu-storyboard-player-browser",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "mediabunny": "1.66.8"
+  }
+}
