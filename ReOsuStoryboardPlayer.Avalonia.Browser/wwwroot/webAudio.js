@@ -1,191 +1,78 @@
-﻿if (!globalThis.WebAudioInterop) {
-    globalThis.WebAudioInterop = (() => {
-        const players = new Map();
+// The managed player owns the timeline. Only the PCM buffer and device live here.
+export function create(channels, sampleRate, frames) {
+    const buffer = new AudioBuffer({numberOfChannels: channels, sampleRate, length: frames});
+    return {buffer, volume: 1, leadIn: 0};
+}
 
-        function createPlayer(id) {
-            if (players.has(id)) return;
-            players.set(id, {
-                context: new AudioContext(),
-                buffer: null,
-                source: null,
-                gainNode: null,
-                startTime: 0,
-                leadIn: 0,
-                offset: 0,
-                duration: 0,
-                volume: 1,
-                onEnd: undefined,
-                playing: false
-            });
-        }
+export function write(output, pcm, offset) {
+    // The .NET MemoryView expires when this function returns.
+    const block = new Float32Array(pcm.slice().buffer);
+    const buffer = output.buffer;
+    const channels = buffer.numberOfChannels;
+    for (let channel = 0; channel < channels; ++channel) {
+        const target = buffer.getChannelData(channel);
+        let frame = offset;
+        for (let i = channel; i < block.length; i += channels)
+            target[frame++] = block[i];
+    }
+}
 
-        async function loadFromBase64(id, base64, leadIn = 0) {
-            const player = players.get(id);
-            if (!player) return;
+export async function decode(encoded, leadIn) {
+    const decoder = new OfflineAudioContext(2, 1, 48000);
+    const buffer = await decoder.decodeAudioData(encoded.buffer);
+    return {buffer, duration: buffer.duration, volume: 1, leadIn};
+}
 
-            console.log("loadFromBase64() start");
-            const binary = atob(base64);
-            const arrayBuffer = new ArrayBuffer(binary.length);
-            const view = new Uint8Array(arrayBuffer);
-            for (let i = 0; i < binary.length; i++) {
-                view[i] = binary.charCodeAt(i);
-            }
+export function start(output, offset, ended) {
+    stop(output);
+    // Create the device on the first play gesture so the browser can unlock audio.
+    if (!output.context) {
+        output.context = new AudioContext();
+        output.gain = output.context.createGain();
+        output.gain.connect(output.context.destination);
+        output.gain.gain.value = output.volume;
+    }
+    const context = output.context;
+    const source = context.createBufferSource();
+    source.buffer = output.buffer;
+    source.connect(output.gain);
+    const finish = error => {
+        if (output.source !== source) return;
+        output.source = null;
+        source.onended = null;
+        source.disconnect();
+        ended(error);
+    };
+    output.source = source;
+    source.onended = () => finish('');
+    output.started = context.currentTime;
+    // Only native decoder fallback tracks need their lead-in scheduled separately.
+    source.start(output.started + Math.max(0, output.leadIn - offset), Math.max(0, offset - output.leadIn));
+    if (context.state !== 'running')
+        context.resume().catch(error => finish(String(error)));
+}
 
-            const decodedBuffer = await player.context.decodeAudioData(arrayBuffer.slice(0));
+export function elapsed(output) {
+    return output.context.currentTime - output.started;
+}
 
-            const totalLength = decodedBuffer.length + Math.floor(decodedBuffer.sampleRate * leadIn);
-            const channels = decodedBuffer.numberOfChannels;
-            const newBuffer = player.context.createBuffer(channels, totalLength, decodedBuffer.sampleRate);
+export function setVolume(output, value) {
+    output.volume = value;
+    if (output.gain) output.gain.gain.value = value;
+}
 
-            for (let ch = 0; ch < channels; ch++) {
-                const newData = newBuffer.getChannelData(ch);
-                const srcData = decodedBuffer.getChannelData(ch);
-                newData.set(srcData, Math.floor(decodedBuffer.sampleRate * leadIn));
-            }
+export function stop(output) {
+    const source = output.source;
+    if (!source) return;
+    output.source = null;
+    source.onended = null;
+    source.stop();
+    source.disconnect();
+}
 
-            player.buffer = newBuffer;
-            player.duration = newBuffer.duration;
-            player.offset = 0;
-            player.leadIn = leadIn;
-
-            console.log(`loadFromBase64() done, duration=${player.duration.toFixed(2)}, leadIn=${player.leadIn}s`);
-        }
-
-        function _createSource(player) {
-            const source = player.context.createBufferSource();
-            source.buffer = player.buffer;
-
-            if (!player.gainNode) {
-                player.gainNode = player.context.createGain();
-                player.gainNode.gain.value = player.volume;
-                player.gainNode.connect(player.context.destination);
-            }
-
-            source.connect(player.gainNode);
-            source.onended = () => {
-                if (player.onEnd) {
-                    player.onEnd();
-                }
-            };
-            return source;
-        }
-
-        function play(id) {
-            const player = players.get(id);
-            if (!player || !player.buffer) return;
-
-            if (player.playing) return;
-
-            player.source = _createSource(player);
-            player.id = id;
-            player.startTime = player.context.currentTime - player.offset;
-            player.source.start(0, player.offset);
-            player.playing = true;
-            player.onEnd = () => {
-                player.playing = false;
-                if (globalThis.AudioPlayer_OnPlaybackEnded)
-                    globalThis.AudioPlayer_OnPlaybackEnded(player.id);
-            };
-        }
-
-        function pause(id) {
-            const player = players.get(id);
-            if (!player?.playing) return;
-            stop(id, true);
-        }
-
-        function stop(id, keepOffset = false) {
-            const player = players.get(id);
-            if (!player?.source) return;
-
-            player.onEnd = null;
-            try {
-                player.source.stop();
-            } catch {
-            }
-            player.source.disconnect();
-            if (!keepOffset)
-                player.offset = 0;
-            else
-                player.offset = player.context.currentTime - player.startTime;
-            player.playing = false;
-            console.log(`stop() keepOffset=${keepOffset} player.offset = ${player.offset}`)
-        }
-
-        function jumpToTime(id, seconds, isPauseAfterJumped) {
-            const player = players.get(id);
-            if (!player?.buffer) return;
-
-            stop(id);
-            player.offset = Math.min(seconds + player.leadIn, player.duration);
-
-            player.source = _createSource(player);
-            player.id = id;
-            player.startTime = player.context.currentTime - player.offset;
-            console.log(`stop() player.context.currentTime=${player.context.currentTime} player.offset=${player.offset} player.startTime = ${player.startTime}`)
-            player.source.start(0, player.offset);
-            player.playing = true;
-
-            if (isPauseAfterJumped)
-                pause(id);
-
-        }
-
-        function getCurrentTime(id) {
-            const player = players.get(id);
-            if (!player) return 0;
-            const time = player.playing
-                ? player.context.currentTime - player.startTime
-                : player.offset;
-            //console.log(`getCurrentTime() player.playing=${player.playing} time=${time}`)
-            return Math.max(0, time);
-        }
-
-        function getDuration(id) {
-            return players.get(id)?.duration || 0;
-        }
-
-        function dispose(id) {
-            const player = players.get(id);
-            stop(id);
-            if (player?.gainNode) {
-                player.gainNode.disconnect();
-                player.gainNode = null;
-            }
-            players.delete(id);
-        }
-
-        function setVolume(id, volume) {
-            const player = players.get(id);
-            player.volume = Math.max(0, Math.min(1, volume));
-            if (player.gainNode)
-                player.gainNode.gain.value = player.volume;
-        }
-
-        function getVolume(id) {
-            const player = players.get(id);
-            return player?.volume ?? 1;
-        }
-
-        function hello() {
-            console.log('Hello WebAudio!');
-        }
-
-        return {
-            createPlayer,
-            loadFromBase64,
-            play,
-            pause,
-            stop,
-            jumpToTime,
-            getCurrentTime,
-            getDuration,
-            dispose,
-            hello,
-            setVolume,
-            getVolume
-        };
-    })();
-
-    console.log("webAudio.js initialized");
+export function close(output) {
+    stop(output);
+    output.gain?.disconnect();
+    output.context?.close();
+    output.buffer = null;
 }
