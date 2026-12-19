@@ -13,6 +13,8 @@ namespace ReOsuStoryboardPlayer.Avalonia.Desktop.ServiceImplement.Export;
 
 internal sealed class WindowsVideoExporter(StoryboardLoader loader, ILogger<WindowsVideoExporter> logger) : IVideoExporter
 {
+    public VideoExportTarget Target => VideoExportTarget.LocalPath;
+
     private static readonly VideoEncoder[] AutomaticOrder =
     [
         VideoEncoder.Nvidia, VideoEncoder.Amd, VideoEncoder.Intel,

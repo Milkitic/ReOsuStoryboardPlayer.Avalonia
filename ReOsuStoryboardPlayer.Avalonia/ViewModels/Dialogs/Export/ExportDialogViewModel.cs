@@ -26,20 +26,17 @@ public sealed partial class ExportDialogViewModel : DialogViewModelBase
     private readonly StoryboardInstance storyboard;
     private readonly StoryboardPlayerSetting settings;
     private readonly int durationMs;
+    private IStorageFile outputFile;
+    private bool closing;
 
     public override string DialogIdentifier => nameof(ExportDialogViewModel);
     public override string Title => "Export MP4";
+    public bool BrowserSave => exporter?.Target == VideoExportTarget.Browser;
+    public string AudioLabel => BrowserSave
+        ? "Include original audio (AAC or Opus)"
+        : "Include original audio (AAC, 192 kb/s)";
     public string[] Codecs { get; } = ["H.264", "H.265 (HEVC)"];
-    public EncoderChoice[] Encoders { get; } =
-    [
-        new(VideoEncoder.Automatic, "Automatic"),
-        new(VideoEncoder.Nvidia, "NVIDIA NVENC"),
-        new(VideoEncoder.Amd, "AMD AMF"),
-        new(VideoEncoder.Intel, "Intel Quick Sync"),
-        new(VideoEncoder.Direct3D12, "Direct3D 12 Video"),
-        new(VideoEncoder.MediaFoundation, "Windows Media Foundation"),
-        new(VideoEncoder.Software, "Software (CPU)")
-    ];
+    public EncoderChoice[] Encoders { get; }
 
     [ObservableProperty] public partial string Width { get; set; } = "1920";
     [ObservableProperty] public partial string Height { get; set; } = "1080";
@@ -50,7 +47,7 @@ public sealed partial class ExportDialogViewModel : DialogViewModelBase
     [ObservableProperty] public partial int CodecIndex { get; set; }
     [ObservableProperty] public partial EncoderChoice Encoder { get; set; }
     [ObservableProperty] public partial bool IncludeAudio { get; set; } = true;
-    [ObservableProperty] public partial string OutputPath { get; private set; }
+    [ObservableProperty] public partial string OutputPath { get; set; }
     [ObservableProperty] public partial string Error { get; private set; }
     [ObservableProperty] public partial string Status { get; private set; }
     [ObservableProperty] public partial double Percent { get; private set; }
@@ -62,9 +59,45 @@ public sealed partial class ExportDialogViewModel : DialogViewModelBase
         this.exporter = exporter;
         this.storyboard = storyboard;
         this.settings = settings;
+        if (exporter?.Target is VideoExportTarget.Browser or VideoExportTarget.StorageFile)
+        {
+            Width = "1280";
+            Height = "720";
+            Fps = "30";
+            Bitrate = "8000";
+            Encoders =
+            [
+                new(VideoEncoder.Automatic, "Automatic"),
+                new(VideoEncoder.Hardware, BrowserSave ? "Prefer hardware" : "Hardware"),
+                new(VideoEncoder.Software, BrowserSave ? "Prefer software" : "Software (CPU)")
+            ];
+            if (BrowserSave)
+                OutputPath = SuggestedName();
+        }
+        else
+        {
+            Encoders =
+            [
+                new(VideoEncoder.Automatic, "Automatic"),
+                new(VideoEncoder.Nvidia, "NVIDIA NVENC"),
+                new(VideoEncoder.Amd, "AMD AMF"),
+                new(VideoEncoder.Intel, "Intel Quick Sync"),
+                new(VideoEncoder.Direct3D12, "Direct3D 12 Video"),
+                new(VideoEncoder.MediaFoundation, "Windows Media Foundation"),
+                new(VideoEncoder.Software, "Software (CPU)")
+            ];
+        }
         Encoder = Encoders[0];
         durationMs = VideoExportOptions.FullDurationMs(storyboard, duration);
         End = durationMs.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private string SuggestedName()
+    {
+        var name = storyboard.StoryboardInfo.DisplayName;
+        foreach (var invalid in Path.GetInvalidFileNameChars().Concat("<>:\"/\\|?*"))
+            name = name.Replace(invalid, '_');
+        return name + ".mp4";
     }
 
     [RelayCommand]
@@ -76,23 +109,32 @@ public sealed partial class ExportDialogViewModel : DialogViewModelBase
             var storage = (Application.Current as App)?.TopLevel?.StorageProvider;
             if (storage?.CanSave != true)
                 throw new InvalidOperationException("A save dialog is unavailable on this device.");
-            var name = storyboard.StoryboardInfo.DisplayName;
-            foreach (var invalid in Path.GetInvalidFileNameChars())
-                name = name.Replace(invalid, '_');
-            using var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
+            var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
             {
                 Title = "Export MP4",
-                SuggestedFileName = Path.GetFileName(OutputPath) ?? name + ".mp4",
+                SuggestedFileName = Path.GetFileName(OutputPath) ?? SuggestedName(),
                 DefaultExtension = "mp4",
-                FileTypeChoices = [new FilePickerFileType("MP4 video") { Patterns = ["*.mp4"] }],
+                FileTypeChoices = [new FilePickerFileType("MP4 video") { Patterns = ["*.mp4"], MimeTypes = ["video/mp4"] }],
                 ShowOverwritePrompt = true
             });
             if (file == null)
                 return;
-            var path = file.TryGetLocalPath();
-            if (path == null || !path.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException("Choose a local file with the .mp4 extension.");
-            OutputPath = path;
+            try
+            {
+                if (closing)
+                    return;
+                var path = exporter.Target == VideoExportTarget.StorageFile ? file.Name : file.TryGetLocalPath();
+                if (path == null || !path.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Choose a file with the .mp4 extension.");
+                outputFile?.Dispose();
+                outputFile = file;
+                file = null;
+                OutputPath = path;
+            }
+            finally
+            {
+                file?.Dispose();
+            }
         }
         catch (Exception ex)
         {
@@ -124,10 +166,12 @@ public sealed partial class ExportDialogViewModel : DialogViewModelBase
         try
         {
             var options = CreateOptions(OutputPath);
-            if (OutputPath == null)
+            if (!BrowserSave && OutputPath == null)
                 await Browse();
-            if (OutputPath == null || token.IsCancellationRequested)
+            if ((!BrowserSave && OutputPath == null) || token.IsCancellationRequested)
                 return;
+            options = options with { OutputPath = OutputPath, OutputFile = outputFile };
+            options.Validate();
             var progress = new Progress<VideoExportProgress>(value =>
             {
                 if (!ExportCommand.IsRunning || token.IsCancellationRequested)
@@ -136,10 +180,10 @@ public sealed partial class ExportDialogViewModel : DialogViewModelBase
                 var name = Encoders.First(choice => choice.Encoder == value.Encoder).Name;
                 Status = $"{name}  ·  {value.Completed:N0} / {value.Total:N0} frames  ·  {Percent:F1}%";
             });
-            await exporter.ExportAsync(storyboard, settings, options with { OutputPath = OutputPath }, progress, token);
+            await exporter.ExportAsync(storyboard, settings, options, progress, token);
             Completed = true;
         }
-        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        catch (OperationCanceledException)
         {
             // Leave the settings available for another export.
         }
@@ -158,9 +202,12 @@ public sealed partial class ExportDialogViewModel : DialogViewModelBase
 
     public override void OnViewBeforeUnload(Control view) => ExportCommand.Cancel();
 
-    internal Task CancelPendingExport()
+    internal async Task CancelPendingExport()
     {
+        closing = true;
         ExportCommand.Cancel();
-        return ExportCommand.ExecutionTask ?? Task.CompletedTask;
+        await (ExportCommand.ExecutionTask ?? Task.CompletedTask);
+        outputFile?.Dispose();
+        outputFile = null;
     }
 }

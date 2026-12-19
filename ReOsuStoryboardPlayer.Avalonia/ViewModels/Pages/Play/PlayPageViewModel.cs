@@ -174,14 +174,14 @@ public partial class PlayPageViewModel : PageViewModelBase
         var resume = audio.IsPlaying;
         if (resume)
             audio.Pause();
+        var dialog = new ExportDialogViewModel(exporter, StoryboardInstance, StoryboardPlayerSetting, audio.Duration);
         try
         {
-            var dialog = new ExportDialogViewModel(exporter, StoryboardInstance, StoryboardPlayerSetting, audio.Duration);
             await dialogManager.ShowDialog(dialog);
-            await dialog.CancelPendingExport();
         }
         finally
         {
+            await dialog.CancelPendingExport();
             if (resume && audio == AudioPlayer)
                 audio.Play();
         }

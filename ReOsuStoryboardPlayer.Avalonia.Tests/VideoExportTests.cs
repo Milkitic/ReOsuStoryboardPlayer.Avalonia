@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using ReOsuStoryboardPlayer.Avalonia.Models;
 using ReOsuStoryboardPlayer.Avalonia.Services.Export;
 using ReOsuStoryboardPlayer.Avalonia.Services.Storyboards;
@@ -56,12 +58,56 @@ public sealed class VideoExportTests
         Assert.Equal(2026, options.EndMs);
         Assert.True(options.IncludeAudio);
         Assert.Equal(VideoEncoder.Automatic, options.Encoder);
-        Assert.Equal(Enum.GetValues<VideoEncoder>(), dialog.Encoders.Select(choice => choice.Encoder));
+        Assert.Equal(Enum.GetValues<VideoEncoder>().Except([VideoEncoder.Hardware]),
+            dialog.Encoders.Select(choice => choice.Encoder));
         dialog.End = "2027";
         Assert.Throws<ArgumentException>(() => dialog.CreateOptions("clip.mp4"));
         dialog.End = "1000";
         dialog.Fps = "59.5";
         Assert.Throws<ArgumentException>(() => dialog.CreateOptions("clip.mp4"));
+    }
+
+    [Theory]
+    [InlineData(VideoExportTarget.Browser)]
+    [InlineData(VideoExportTarget.StorageFile)]
+    public void PortableTargetsOfferOnlyPortableEncoders(VideoExportTarget target)
+    {
+        using var source = new StoryboardInstance(null, new() { Title = "A/B", Artist = "A:B" }, null, [], null);
+        var dialog = new ExportDialogViewModel(new TestExporter(target), source, new(), TimeSpan.FromSeconds(5));
+        var options = dialog.CreateOptions("out.mp4");
+        Assert.Equal((1280, 720, 30, 8000), (options.Width, options.Height, options.FramesPerSecond, options.VideoKbps));
+        Assert.Equal([VideoEncoder.Automatic, VideoEncoder.Hardware, VideoEncoder.Software],
+            dialog.Encoders.Select(choice => choice.Encoder));
+        Assert.Equal(target == VideoExportTarget.Browser ? "[0]A_B - A_B.mp4" : null, dialog.OutputPath);
+    }
+
+    [Fact]
+    public async Task BrowserPickerCancellationKeepsTheOptionsForRetry()
+    {
+        using var source = new StoryboardInstance(null, default, null, [], null);
+        var exporter = new TestExporter(VideoExportTarget.Browser);
+        var dialog = new ExportDialogViewModel(exporter, source, new(), TimeSpan.FromSeconds(5));
+        dialog.OutputPath = "clip.mp4";
+        dialog.Start = "200";
+        await dialog.ExportCommand.ExecuteAsync(null);
+        Assert.Null(dialog.Error);
+        Assert.False(dialog.Completed);
+        Assert.Equal(200, exporter.Request.StartMs);
+        Assert.Equal("clip.mp4", exporter.Request.OutputPath);
+        await dialog.CancelPendingExport();
+    }
+
+    private sealed class TestExporter(VideoExportTarget target) : IVideoExporter
+    {
+        public VideoExportTarget Target => target;
+        public VideoExportOptions Request { get; private set; }
+
+        public Task ExportAsync(StoryboardInstance storyboard, StoryboardPlayerSetting settings,
+            VideoExportOptions options, IProgress<VideoExportProgress> progress, CancellationToken cancellationToken)
+        {
+            Request = options;
+            throw new OperationCanceledException();
+        }
     }
 
     [Fact]

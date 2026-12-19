@@ -53,10 +53,16 @@
                             <TextBox Text="{Binding End, Mode=TwoWay}" AutomationProperties.Name="End in milliseconds" />
                         </StackPanel>
                     </Grid>
-                    <CheckBox IsChecked="{Binding IncludeAudio, Mode=TwoWay}" Content="Include original audio (AAC, 192 kb/s)" />
+                    <CheckBox IsChecked="{Binding IncludeAudio, Mode=TwoWay}" Content="{Binding AudioLabel}" />
                 </StackPanel>
-                <TextBlock IsVisible="{Binding Completed}" Text="MP4 saved" FontWeight="SemiBold" />
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsEnabled="{Binding !ExportCommand.IsRunning}">
+                <TextBlock IsVisible="{Binding Completed}" Text="Export finished" FontWeight="SemiBold" />
+                <StackPanel IsVisible="{Binding BrowserSave}" Spacing="4" IsEnabled="{Binding !ExportCommand.IsRunning}">
+                    <TextBlock Text="MP4 file name" />
+                    <TextBox Text="{Binding OutputPath, Mode=TwoWay}" IsReadOnly="{Binding Completed}"
+                             AutomationProperties.Name="MP4 file name" />
+                </StackPanel>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding !BrowserSave}"
+                      IsEnabled="{Binding !ExportCommand.IsRunning}">
                     <TextBox Text="{Binding OutputPath, Mode=OneWay}" IsReadOnly="True" ToolTip.Tip="{Binding OutputPath}"
                              PlaceholderText="Choose where to save the MP4" AutomationProperties.Name="Output file" />
                     <Button Grid.Column="1" Command="{Binding BrowseCommand}" IsVisible="{Binding !Completed}">
@@ -78,7 +84,8 @@
                 <Button Content="Cancel export" IsVisible="{Binding ExportCommand.IsRunning}"
                         Command="{Binding ExportCancelCommand}" />
                 <Button Content="Close" IsVisible="{Binding !ExportCommand.IsRunning}" Command="{Binding CloseCommand}" />
-                <Button Classes="accent" Content="Export" IsVisible="{Binding !Completed}" Command="{Binding ExportCommand}" />
+                <Button Classes="accent" Content="Export" IsVisible="{Binding !Completed}" IsEnabled="{Binding !BrowseCommand.IsRunning}"
+                        Command="{Binding ExportCommand}" />
             </StackPanel>
         </StackPanel>
     </Grid>
