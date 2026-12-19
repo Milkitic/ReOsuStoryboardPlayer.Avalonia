@@ -1,6 +1,6 @@
 ﻿using System;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
-using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -16,7 +16,7 @@ public partial class BrowserAudioPlayer : ObservableObject, IAudioPlayer
     private readonly string id;
     private readonly ILogger<BrowserAudioPlayer> logger;
     private readonly DispatcherTimer clockTimer;
-    private double sampledTime;
+    private readonly BrowserAudioClock clock;
 
     [ObservableProperty]
     private TimeSpan duration;
@@ -40,8 +40,10 @@ public partial class BrowserAudioPlayer : ObservableObject, IAudioPlayer
         {
             // The compositor runs in a worker without the page's WebAudioInterop.
             // Keep sampling on the UI dispatcher even when the transport is hidden.
+            clock = new BrowserAudioClock();
             clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1d / 60) };
-            clockTimer.Tick += (_, _) => SampleClock();
+            clockTimer.Tick += (_, _) =>
+                clock.Synchronize(WebAudioInterop.GetCurrentTime(id), Stopwatch.GetTimestamp());
         }
         WeakReferenceMessenger.Default.Register<WebAudioInterop.BrowserAudioPlayerPlaybackEndEvent>(this,
             OnBrowserAudioPlayerPlaybackEnd);
@@ -57,18 +59,16 @@ public partial class BrowserAudioPlayer : ObservableObject, IAudioPlayer
         }
     }
 
-    public TimeSpan CurrentTime => TimeSpan.FromSeconds(clockTimer == null
-        ? WebAudioInterop.GetCurrentTime(id)
-        : Volatile.Read(ref sampledTime)) - LeadIn;
-
-    private void SampleClock() => Volatile.Write(ref sampledTime, WebAudioInterop.GetCurrentTime(id));
+    public TimeSpan CurrentTime => clock == null
+        ? TimeSpan.FromSeconds(WebAudioInterop.GetCurrentTime(id)) - LeadIn
+        : clock.GetPosition(Stopwatch.GetTimestamp(), LeadIn, Duration);
 
     private void SetPlaybackState(bool playing)
     {
         if (clockTimer != null)
         {
             clockTimer.IsEnabled = playing;
-            SampleClock();
+            clock.Reset(WebAudioInterop.GetCurrentTime(id), playing, Stopwatch.GetTimestamp());
         }
         IsPlaying = playing;
     }
