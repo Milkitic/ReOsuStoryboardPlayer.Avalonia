@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.OpenGL;
@@ -10,6 +11,7 @@ using Avalonia.Skia;
 using Injectio.Attributes;
 using Microsoft.Extensions.Logging;
 using ReOsuStoryboardPlayer.Avalonia.Models;
+using ReOsuStoryboardPlayer.Avalonia.Services.Export;
 using ReOsuStoryboardPlayer.Avalonia.Services.Parameters;
 using ReOsuStoryboardPlayer.Avalonia.Services.Persistences;
 using ReOsuStoryboardPlayer.Avalonia.Services.Plaform;
@@ -101,19 +103,12 @@ public class StoryboardLoader
         logger.LogInformationEx($"storyboardInfo.BeatmapId: {storyboardInfo.BeatmapId}");
         logger.LogInformationEx($"storyboardInfo.BeatmapSetId: {storyboardInfo.BeatmapSetId}");
 
-        var osuObjects = string.IsNullOrWhiteSpace(info.osu_file_path)
-            ? []
-            : await StoryboardParserHelper.GetStoryboardObjects(fsRoot, info.osu_file_path);
-        var osbObjects = !string.IsNullOrWhiteSpace(info.osb_file_path) && SimpleIO.ExistFile(fsRoot, info.osb_file_path)
-            ? await StoryboardParserHelper.GetStoryboardObjects(fsRoot, info.osb_file_path)
-            : [];
-
-        var objectList = StoryboardParser.CombineLayers(osuObjects, osbObjects);
+        var objectList = await LoadLayers(fsRoot, info);
         logger.LogInformationEx($"Loaded {objectList.Count} storyboard objects.");
 
         var atlasQuality = OperatingSystem.IsWindows() && playerSettings is { AntiAliasing: false }
             ? playerSettings.FilterQuality : StoryboardFilterQuality.None;
-        var resource = await BuildStoryboardResource(fsRoot, objectList, string.Empty, atlasQuality);
+        var resource = await BuildStoryboardResource(fsRoot, objectList, atlasQuality, OnDisposeSpriteResource, default);
 
         logger.LogInformationEx("rebuild skImage as gpu texture resources at render context...");
         renderManager.InvokeInRender(drawingContext =>
@@ -250,8 +245,32 @@ public class StoryboardLoader
         return storyboardInfo;
     }
 
+    private static async Task<List<StoryboardObject>> LoadLayers(ISimpleDirectory fsRoot, BeatmapFolderInfoEx info)
+    {
+        var osuObjects = string.IsNullOrWhiteSpace(info.osu_file_path)
+            ? []
+            : await StoryboardParserHelper.GetStoryboardObjects(fsRoot, info.osu_file_path);
+        var osbObjects = !string.IsNullOrWhiteSpace(info.osb_file_path) && SimpleIO.ExistFile(fsRoot, info.osb_file_path)
+            ? await StoryboardParserHelper.GetStoryboardObjects(fsRoot, info.osb_file_path)
+            : [];
+        return StoryboardParser.CombineLayers(osuObjects, osbObjects);
+    }
+
+    public async Task<OffscreenStoryboard> LoadForExport(StoryboardInstance source, StoryboardFilterQuality quality,
+        bool antialias, bool wide, CancellationToken token)
+    {
+        // Playback objects have mutable command cursors and their textures belong to the compositor.
+        // Borrow only the selected files. The worker owns its own timeline and raster images.
+        var objects = await LoadLayers(source.FileSystemFolder, source.Info);
+        token.ThrowIfCancellationRequested();
+        var resources = await BuildStoryboardResource(source.FileSystemFolder, objects,
+            antialias ? StoryboardFilterQuality.None : quality, static sprite => sprite.Image.Dispose(), token);
+        return new OffscreenStoryboard(objects, resources, quality, antialias, wide);
+    }
+
     private async ValueTask<StoryboardResource> BuildStoryboardResource(ISimpleDirectory fsRoot,
-        IReadOnlyList<StoryboardObject> storyboardObjectList, string folder_path, StoryboardFilterQuality atlasQuality)
+        IReadOnlyList<StoryboardObject> storyboardObjectList, StoryboardFilterQuality atlasQuality,
+        Action<SpriteResource> dispose, CancellationToken token)
     {
         Dictionary<string, SpriteResource> CacheDrawSpriteInstanceMap = new();
         var frames = new HashSet<SpriteResource>();
@@ -259,7 +278,26 @@ public class StoryboardLoader
 
         var resource = new StoryboardResource();
 
-        foreach (var obj in storyboardObjectList)
+        try
+        {
+            foreach (var obj in storyboardObjectList)
+                await LoadSprite(obj);
+            resource.PinSpriteInstanceGroups(CacheDrawSpriteInstanceMap);
+            resource.PackFrames(frames, dispose,
+                atlasQuality is StoryboardFilterQuality.Low or StoryboardFilterQuality.High ? storyboardObjectList : null,
+                cubic: atlasQuality == StoryboardFilterQuality.High);
+            return resource;
+        }
+        catch
+        {
+            foreach (var sprite in CacheDrawSpriteInstanceMap.Values)
+                sprite.Dispose();
+            throw;
+        }
+
+        async ValueTask LoadSprite(StoryboardObject obj)
+        {
+            token.ThrowIfCancellationRequested();
             switch (obj)
             {
                 case StoryboardBackgroundObject background:
@@ -292,17 +330,11 @@ public class StoryboardLoader
                         logger.LogWarningEx($"not found image:{obj.ImageFilePath}");
                     break;
             }
-
-        resource.PinSpriteInstanceGroups(CacheDrawSpriteInstanceMap);
-        // Keep the nearest-neighbour layout stable. Only cubic needs a wider border.
-        resource.PackFrames(frames, OnDisposeSpriteResource,
-            atlasQuality is StoryboardFilterQuality.Low or StoryboardFilterQuality.High ? storyboardObjectList : null,
-            cubic: atlasQuality == StoryboardFilterQuality.High);
-
-        return resource;
+        }
 
         async ValueTask<SpriteResource> _get(string image_name)
         {
+            token.ThrowIfCancellationRequested();
             if (CacheDrawSpriteInstanceMap.TryGetValue(image_name, out var group))
                 return group;
 
@@ -311,24 +343,14 @@ public class StoryboardLoader
             if (string.IsNullOrWhiteSpace(Path.GetExtension(fix_image)))
                 fix_image += ".png";
 
-            //load
-            var file_path = Path.Combine(folder_path, fix_image);
-
-            var tex = await _load_tex(file_path);
-            if (tex == null)
-            {
-                file_path = Path.Combine( /*PlayerSetting.UserSkinPath ?? */string.Empty, fix_image);
-
-                tex = await _load_tex(file_path);
-                if (tex == null)
-                    if (!image_name.EndsWith("-0") && await _get(image_name + "-0") is SpriteResource group2)
-                        return group2;
-            }
+            var tex = await _load_tex(fix_image);
+            if (tex == null && !image_name.EndsWith("-0"))
+                return await _get(image_name + "-0");
 
             if (tex != null)
             {
                 group = CacheDrawSpriteInstanceMap[image_name] =
-                    new SpriteResource(fix_image, tex, OnDisposeSpriteResource);
+                    new SpriteResource(fix_image, tex, dispose);
                 logger.LogDebugEx($"Created Storyboard sprite instance from image file :{fix_image}");
             }
 

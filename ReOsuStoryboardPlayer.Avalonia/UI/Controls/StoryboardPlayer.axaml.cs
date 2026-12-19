@@ -175,12 +175,8 @@ public partial class StoryboardPlayer : UserControl
             return;
         }
 
-        var wide = (storyboardPlayerSetting?.WideScreenOption ?? WideScreenOption.Auto) switch
-        {
-            WideScreenOption.Auto => storyboardInstance?.Info.IsWidescreenStoryboard ?? false,
-            WideScreenOption.ForceWideScreen => true,
-            _ => false
-        };
+        var mapIsWide = storyboardInstance?.Info.IsWidescreenStoryboard ?? false;
+        var wide = storyboardPlayerSetting?.UseWidescreen(mapIsWide) ?? mapIsWide;
         var showPerformance = storyboardPlayerSetting?.ShowPerformanceOverlay == true && storyboardInstance != null;
         PerformanceOverlay.IsVisible = showPerformance;
         statistics = showPerformance && audioPlayer?.IsPlaying == true

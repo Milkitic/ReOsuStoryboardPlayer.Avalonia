@@ -78,6 +78,13 @@ public partial class StoryboardPlayerSetting : ObservableObject
     [ObservableProperty]
     public partial WideScreenOption WideScreenOption { get; set; } = WideScreenOption.Auto;
 
+    public bool UseWidescreen(bool mapIsWide) => WideScreenOption switch
+    {
+        WideScreenOption.Auto => mapIsWide,
+        WideScreenOption.ForceWideScreen => true,
+        _ => false
+    };
+
     public static JsonTypeInfo<StoryboardPlayerSetting> JsonTypeInfo =>
         JsonSourceGenerationContext.Default.StoryboardPlayerSetting;
 
