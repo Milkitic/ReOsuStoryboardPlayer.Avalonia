@@ -30,6 +30,9 @@
     <ItemGroup>
         <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
         <PackageReference Include="Avalonia.Skia" Version="$(AvaloniaVersion)" />
+        <PackageReference Include="NAudio.Core" Version="$(NAudioVersion)" />
+        <PackageReference Include="NAudio.Vorbis" Version="3.0.0" />
+        <PackageReference Include="NLayer.NAudioSupport" Version="3.0.1" />
         <!-- Keep Avalonia.Skia's explicit native dependencies in sync with SkiaSharp. -->
         <PackageReference Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
         <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="$(SkiaSharpVersion)" />

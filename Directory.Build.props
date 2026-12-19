@@ -4,6 +4,7 @@
 		<SkiaSharpVersion>4.159.0</SkiaSharpVersion>
 		<MicrosoftExtensionsVersion>11.0.1</MicrosoftExtensionsVersion>
 		<InjectioVersion>6.3.0</InjectioVersion>
+		<NAudioVersion>3.4.0</NAudioVersion>
 		<!-- 禁止代码分析警告CA2017 -->
 		<NoWarn>$(NoWarn);CA2017</NoWarn>
 	</PropertyGroup>
