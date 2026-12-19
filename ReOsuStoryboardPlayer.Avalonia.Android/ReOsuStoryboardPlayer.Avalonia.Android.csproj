@@ -34,7 +34,6 @@
 		<PackageReference Include="Injectio" Version="$(InjectioVersion)" />
 		<PackageReference Include="Xamarin.AndroidX.AppCompat" Version="1.8.0" />
 		<PackageReference Include="Xamarin.AndroidX.Core.SplashScreen" Version="1.2.0.3" />
-		<PackageReference Include="Xamarin.AndroidX.Media3.ExoPlayer" Version="1.11.1" />
 	</ItemGroup>
 
 	<ItemGroup>
