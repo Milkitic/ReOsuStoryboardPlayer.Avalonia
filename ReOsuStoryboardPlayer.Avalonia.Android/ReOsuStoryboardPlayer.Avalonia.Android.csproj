@@ -8,6 +8,7 @@
 		<ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
 		<AcceptAndroidSDKLicenses>true</AcceptAndroidSDKLicenses>
 		<AndroidPackageFormats>apk</AndroidPackageFormats>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<LangVersion>preview</LangVersion>
 	</PropertyGroup>
 	

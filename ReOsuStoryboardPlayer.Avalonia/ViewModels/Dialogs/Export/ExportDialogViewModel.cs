@@ -113,7 +113,8 @@ public sealed partial class ExportDialogViewModel : DialogViewModelBase
             {
                 Title = "Export MP4",
                 SuggestedFileName = Path.GetFileName(OutputPath) ?? SuggestedName(),
-                DefaultExtension = "mp4",
+                // Android appends DefaultExtension even when the suggested name already contains it.
+                DefaultExtension = exporter.Target == VideoExportTarget.StorageFile ? null : "mp4",
                 FileTypeChoices = [new FilePickerFileType("MP4 video") { Patterns = ["*.mp4"], MimeTypes = ["video/mp4"] }],
                 ShowOverwritePrompt = true
             });

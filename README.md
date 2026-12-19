@@ -38,6 +38,12 @@ The default is 1280 × 720 at 30 fps and 8,000 kb/s. Skia draws each frame offsc
 
 Building the Browser project requires Node.js and npm. The build restores the locked [Mediabunny](https://mediabunny.dev/) package and publishes its module and license with the app. Only export loads the module. Run `node --test ReOsuStoryboardPlayer.Avalonia.Tests/*.test.mjs` to check the JavaScript helpers.
 
+### Export MP4 on Android
+
+Choose a document with **Browse**. Android supplies the destination through its storage picker, which also works with providers that only expose a content URI. The app prepares the MP4 in its cache before copying it to the destination. Keep enough internal storage for the source music and a temporary video. Cancelling during encoding preserves an existing file. A provider can create an empty new document when you pick its name.
+
+The default is 1280 × 720 at 30 fps and 8,000 kb/s. **Automatic** tries hardware and then software MediaCodec encoders for the selected codec. Availability depends on the device. Skia draws directly into an offscreen encoder surface. Android encodes mono or stereo audio as AAC and MediaMuxer writes the MP4.
+
 ### Playback frame rate
 
 Playback follows the platform refresh rate by default. In **Player Settings**, uncheck **Sync to display refresh rate** to set a playback FPS limit.
