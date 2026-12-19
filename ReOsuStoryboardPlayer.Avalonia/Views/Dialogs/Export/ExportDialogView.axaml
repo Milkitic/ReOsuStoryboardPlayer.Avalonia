@@ -2,11 +2,13 @@
     x:Class="ReOsuStoryboardPlayer.Avalonia.Views.Dialogs.Export.ExportDialogView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:input="using:Avalonia.Input.TextInput"
     xmlns:ic="using:FluentIcons.Avalonia"
     xmlns:ui="using:ReOsuStoryboardPlayer.Avalonia.UI"
     xmlns:views="using:ReOsuStoryboardPlayer.Avalonia.Views"
     xmlns:vm="using:ReOsuStoryboardPlayer.Avalonia.ViewModels.Dialogs.Export"
     x:DataType="vm:ExportDialogViewModel"
+    Focusable="{OnPlatform False, Android=True}" AutomationProperties.Name="MP4 export settings"
     MaxWidth="520" ui:PercentRelativePageLayout.WidthPercent="0.82">
     <Grid Margin="10,8" RowDefinitions="*,Auto" RowSpacing="14"
           ui:PercentRelativePageLayout.MaxHeightPercent="0.72">
@@ -16,15 +18,18 @@
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
                         <StackPanel Spacing="4">
                             <TextBlock Text="Width (px)" />
-                            <TextBox Text="{Binding Width, Mode=TwoWay}" AutomationProperties.Name="Width in pixels" />
+                            <TextBox Text="{Binding Width, Mode=TwoWay}" input:TextInputOptions.ContentType="Number"
+                                     AutomationProperties.Name="Width in pixels" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="4">
                             <TextBlock Text="Height (px)" />
-                            <TextBox Text="{Binding Height, Mode=TwoWay}" AutomationProperties.Name="Height in pixels" />
+                            <TextBox Text="{Binding Height, Mode=TwoWay}" input:TextInputOptions.ContentType="Number"
+                                     AutomationProperties.Name="Height in pixels" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Spacing="4">
                             <TextBlock Text="Frame rate (fps)" />
-                            <TextBox Text="{Binding Fps, Mode=TwoWay}" AutomationProperties.Name="Frame rate" />
+                            <TextBox Text="{Binding Fps, Mode=TwoWay}" input:TextInputOptions.ContentType="Number"
+                                     AutomationProperties.Name="Frame rate" />
                         </StackPanel>
                     </Grid>
                     <Grid ColumnDefinitions="*,2*" ColumnSpacing="10">
@@ -42,15 +47,18 @@
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
                         <StackPanel Spacing="4">
                             <TextBlock Text="Bitrate (kb/s)" />
-                            <TextBox Text="{Binding Bitrate, Mode=TwoWay}" AutomationProperties.Name="Video bitrate" />
+                            <TextBox Text="{Binding Bitrate, Mode=TwoWay}" input:TextInputOptions.ContentType="Number"
+                                     AutomationProperties.Name="Video bitrate" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="4">
                             <TextBlock Text="Start (ms)" />
-                            <TextBox Text="{Binding Start, Mode=TwoWay}" AutomationProperties.Name="Start in milliseconds" />
+                            <TextBox Text="{Binding Start, Mode=TwoWay}" input:TextInputOptions.ContentType="Number"
+                                     AutomationProperties.Name="Start in milliseconds" />
                         </StackPanel>
                         <StackPanel Grid.Column="2" Spacing="4">
                             <TextBlock Text="End (ms)" />
-                            <TextBox Text="{Binding End, Mode=TwoWay}" AutomationProperties.Name="End in milliseconds" />
+                            <TextBox Text="{Binding End, Mode=TwoWay}" input:TextInputOptions.ContentType="Number"
+                                     AutomationProperties.Name="End in milliseconds" />
                         </StackPanel>
                     </Grid>
                     <CheckBox IsChecked="{Binding IncludeAudio, Mode=TwoWay}" Content="{Binding AudioLabel}" />
