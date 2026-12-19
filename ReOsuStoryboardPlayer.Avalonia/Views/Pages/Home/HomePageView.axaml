@@ -123,14 +123,14 @@
                                       Content="Override when the beatmap's audio lead-in is zero" />
                         </FlexPanel>
 
-                        <FlexPanel IsEnabled="{OnPlatform True, Windows=False}" Margin="0,5,0,0" Wrap="Wrap" AlignItems="Center" RowSpacing="4">
+                        <FlexPanel Margin="0,5,0,0" Wrap="Wrap" AlignItems="Center" RowSpacing="4">
                             <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Audio sample rate (−1 disables resampling)" />
                             <TextBox Margin="5,0" Width="84" Text="{Binding StoryboardPlayerSetting.AudioSampleRate}" />
                         </FlexPanel>
 
                         <FlexPanel IsEnabled="{OnPlatform False, Windows=True}" Margin="0,5,0,0"
                                    Wrap="Wrap" AlignItems="Center" RowSpacing="4">
-                            <TextBlock VerticalAlignment="Center" Text="Audio period:" />
+                            <TextBlock VerticalAlignment="Center" Text="Audio buffering:" />
                             <ComboBox Margin="5" ItemsSource="{Binding WASAPIPeriods}"
                                       SelectedItem="{Binding StoryboardPlayerSetting.WindowsAudioPeriod}" />
                         </FlexPanel>

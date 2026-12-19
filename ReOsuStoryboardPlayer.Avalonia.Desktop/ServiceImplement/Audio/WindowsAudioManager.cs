@@ -5,15 +5,19 @@ using Injectio.Attributes;
 using Microsoft.Extensions.Logging;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
+using ReOsuStoryboardPlayer.Avalonia.Models;
 using ReOsuStoryboardPlayer.Avalonia.Services.Audio;
+using ReOsuStoryboardPlayer.Avalonia.Services.Persistences;
+using Period = ReOsuStoryboardPlayer.Avalonia.Models.StoryboardPlayerSetting.WASAPIPeriod;
 
 namespace ReOsuStoryboardPlayer.Avalonia.Desktop.ServiceImplement.Audio;
 
 [RegisterSingleton<IAudioManager>]
-internal sealed class WindowsAudioManager(ILogger<WindowsAudioManager> logger) : NAudioManager(logger)
+internal sealed class WindowsAudioManager(ILogger<WindowsAudioManager> logger, IPersistence persistence)
+    : NAudioManager(logger, persistence)
 {
-    protected override Task<IAudioOutput> OpenOutputAsync(PlaybackSamples samples) =>
-        Task.FromResult<IAudioOutput>(new WasapiOutput(samples));
+    protected override Task<IAudioOutput> OpenOutputAsync(PlaybackSamples samples, StoryboardPlayerSetting settings) =>
+        Task.FromResult<IAudioOutput>(new WasapiOutput(samples, settings.WindowsAudioPeriod));
 
     protected override Task<IAudioPlayer> OpenOtherFormatAsync(MemoryStream data, TimeSpan leadIn)
     {
@@ -38,12 +42,16 @@ internal sealed class WindowsAudioManager(ILogger<WindowsAudioManager> logger) :
         private readonly WasapiPlayer player;
         private EventHandler<StoppedEventArgs> stopped;
 
-        public WasapiOutput(PlaybackSamples samples)
+        public WasapiOutput(PlaybackSamples samples, Period period)
         {
             this.samples = samples;
             // Scale only this stream. WasapiPlayer.Volume would change the Windows mixer session.
             gain = new VolumeSampleProvider(samples);
-            player = new WasapiPlayerBuilder().WithSharedMode().WithEventSync().WithLatency(35).Build();
+            var builder = new WasapiPlayerBuilder().WithSharedMode().WithEventSync()
+                .WithLatency(period == Period.Maximal ? 100 : 35);
+            if (period == Period.Minimal)
+                builder.WithLowLatency();
+            player = builder.Build();
             try { player.Init(gain.ToWaveProvider()); }
             catch
             {

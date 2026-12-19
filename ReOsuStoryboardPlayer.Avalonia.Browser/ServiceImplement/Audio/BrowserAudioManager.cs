@@ -6,14 +6,17 @@ using System.Runtime.InteropServices.JavaScript;
 using System.Threading.Tasks;
 using Injectio.Attributes;
 using Microsoft.Extensions.Logging;
+using ReOsuStoryboardPlayer.Avalonia.Models;
 using ReOsuStoryboardPlayer.Avalonia.Services.Audio;
+using ReOsuStoryboardPlayer.Avalonia.Services.Persistences;
 
 namespace ReOsuStoryboardPlayer.Avalonia.Browser.ServiceImplement.Audio;
 
 [RegisterSingleton<IAudioManager>]
-public sealed class BrowserAudioManager(ILogger<BrowserAudioManager> logger) : NAudioManager(logger)
+public sealed class BrowserAudioManager(ILogger<BrowserAudioManager> logger, IPersistence persistence)
+    : NAudioManager(logger, persistence)
 {
-    protected override async Task<IAudioOutput> OpenOutputAsync(PlaybackSamples samples)
+    protected override async Task<IAudioOutput> OpenOutputAsync(PlaybackSamples samples, StoryboardPlayerSetting settings)
     {
         var channels = samples.WaveFormat.Channels;
         var buffer = new float[8192 * channels];

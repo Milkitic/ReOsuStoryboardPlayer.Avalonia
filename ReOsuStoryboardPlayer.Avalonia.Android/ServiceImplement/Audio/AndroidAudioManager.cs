@@ -6,14 +6,17 @@ using Android.Media;
 using Injectio.Attributes;
 using Microsoft.Extensions.Logging;
 using NAudio.Wave;
+using ReOsuStoryboardPlayer.Avalonia.Models;
 using ReOsuStoryboardPlayer.Avalonia.Services.Audio;
+using ReOsuStoryboardPlayer.Avalonia.Services.Persistences;
 
 namespace ReOsuStoryboardPlayer.Avalonia.Android.ServiceImplement.Audio;
 
 [RegisterSingleton<IAudioManager>]
-public sealed class AndroidAudioManager(ILogger<AndroidAudioManager> logger) : NAudioManager(logger)
+public sealed class AndroidAudioManager(ILogger<AndroidAudioManager> logger, IPersistence persistence)
+    : NAudioManager(logger, persistence)
 {
-    protected override Task<IAudioOutput> OpenOutputAsync(PlaybackSamples samples) =>
+    protected override Task<IAudioOutput> OpenOutputAsync(PlaybackSamples samples, StoryboardPlayerSetting settings) =>
         Task.FromResult<IAudioOutput>(new AndroidOutput(samples));
 
     protected override Task<IAudioPlayer> OpenOtherFormatAsync(MemoryStream data, TimeSpan leadIn)

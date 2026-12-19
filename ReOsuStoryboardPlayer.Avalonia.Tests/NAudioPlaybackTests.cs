@@ -5,7 +5,9 @@ using System.Threading.Tasks;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging.Abstractions;
 using NAudio.Wave;
+using ReOsuStoryboardPlayer.Avalonia.Models;
 using ReOsuStoryboardPlayer.Avalonia.Services.Audio;
+using ReOsuStoryboardPlayer.Avalonia.Services.Persistences;
 using Xunit;
 
 namespace ReOsuStoryboardPlayer.Avalonia.Tests;
@@ -32,6 +34,40 @@ public sealed class NAudioPlaybackTests
         samples.Seek(TimeSpan.FromSeconds(3d / 8000));
         Assert.Equal(4, samples.Read(result));
         Assert.Equal(.25f, result[0]);
+    }
+
+    [Theory]
+    [InlineData(8000, 48000)]
+    [InlineData(48000, 44100)]
+    [InlineData(44100, -1)]
+    public void ResamplingKeepsTheTimelineAndClearsReadAheadWhenSeeking(int inputRate, int requestedRate)
+    {
+        var outputRate = requestedRate > 0 ? requestedRate : inputRate;
+        var pcm = new short[inputRate];
+        pcm.AsSpan(0, inputRate / 2).Fill(16384);
+        pcm.AsSpan(inputRate / 2).Fill(-16384);
+        using var reader = new RawSourceWaveStream(new MemoryStream(MemoryMarshal.AsBytes(pcm.AsSpan()).ToArray()),
+            new WaveFormat(inputRate, 16, 1));
+        var samples = new PlaybackSamples(reader, TimeSpan.FromSeconds(.25), requestedRate);
+        Assert.Equal(outputRate, samples.WaveFormat.SampleRate);
+        Assert.Equal(outputRate * 5 / 4, samples.TotalFrames);
+        Assert.Equal(TimeSpan.FromSeconds(1), samples.Duration);
+        Assert.Equal(TimeSpan.FromSeconds(.25), samples.LeadIn);
+
+        var block = new float[512];
+        samples.Seek(TimeSpan.FromSeconds(.4));
+        Assert.Equal(block.Length, samples.Read(block));
+        Assert.InRange(block[^1], .49f, .51f);
+        samples.Seek(TimeSpan.FromSeconds(1));
+        Assert.Equal(block.Length, samples.Read(block));
+        Assert.InRange(block[^1], -.51f, -.49f);
+        samples.Seek(TimeSpan.Zero);
+        Assert.Equal(block.Length, samples.Read(block));
+        Assert.All(block, sample => Assert.Equal(0, sample));
+        var count = block.Length;
+        int read;
+        while ((read = samples.Read(block)) > 0) count += read;
+        Assert.Equal(samples.TotalFrames, count);
     }
 
     [Fact]
@@ -111,7 +147,8 @@ public sealed class NAudioPlaybackTests
         Assert.False(input.CanRead);
         Assert.Equal(TimeSpan.FromSeconds(1), player.Duration);
         Assert.Equal(TimeSpan.FromSeconds(-.75), player.CurrentTime);
-        Assert.Equal(14000, manager.Source.TotalFrames);
+        Assert.Equal(48000, manager.Source.WaveFormat.SampleRate);
+        Assert.Equal(84000, manager.Source.TotalFrames);
 
         using var bad = new MemoryStream([0, 1]);
         await Assert.ThrowsAsync<InvalidDataException>(() => manager.LoadAudio(bad, 0));
@@ -121,10 +158,10 @@ public sealed class NAudioPlaybackTests
     private static NAudioPlayer Create(IAudioOutput device) =>
         new(device, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(1), NullLogger.Instance);
 
-    private sealed class TestManager() : NAudioManager(NullLogger.Instance)
+    private sealed class TestManager() : NAudioManager(NullLogger.Instance, new FilePersistence(null))
     {
         public PlaybackSamples Source { get; private set; }
-        protected override Task<IAudioOutput> OpenOutputAsync(PlaybackSamples samples)
+        protected override Task<IAudioOutput> OpenOutputAsync(PlaybackSamples samples, StoryboardPlayerSetting settings)
         {
             Source = samples;
             return Task.FromResult<IAudioOutput>(new TestOutput());

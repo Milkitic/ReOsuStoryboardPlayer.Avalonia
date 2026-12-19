@@ -5,10 +5,12 @@ using Microsoft.Extensions.Logging;
 using NAudio.Vorbis;
 using NAudio.Wave;
 using NLayer.NAudioSupport;
+using ReOsuStoryboardPlayer.Avalonia.Models;
+using ReOsuStoryboardPlayer.Avalonia.Services.Persistences;
 
 namespace ReOsuStoryboardPlayer.Avalonia.Services.Audio;
 
-public abstract class NAudioManager(ILogger logger) : IAudioManager
+public abstract class NAudioManager(ILogger logger, IPersistence persistence) : IAudioManager
 {
     public async Task<IAudioPlayer> LoadAudio(Stream stream, double prependLeadInSeconds)
     {
@@ -58,8 +60,9 @@ public abstract class NAudioManager(ILogger logger) : IAudioManager
     {
         try
         {
-            var samples = new PlaybackSamples(reader, leadIn);
-            var output = await OpenOutputAsync(samples);
+            var settings = await persistence.Load();
+            var samples = new PlaybackSamples(reader, leadIn, settings.AudioSampleRate);
+            var output = await OpenOutputAsync(samples, settings);
             return new NAudioPlayer(output, samples.Duration, samples.LeadIn, logger, reader);
         }
         catch
@@ -69,5 +72,5 @@ public abstract class NAudioManager(ILogger logger) : IAudioManager
         }
     }
 
-    protected abstract Task<IAudioOutput> OpenOutputAsync(PlaybackSamples samples);
+    protected abstract Task<IAudioOutput> OpenOutputAsync(PlaybackSamples samples, StoryboardPlayerSetting settings);
 }
