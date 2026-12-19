@@ -18,7 +18,7 @@
         <InternalsVisibleTo Include="ReOsuStoryboardPlayer.Avalonia.Benchmarks" />
         <InternalsVisibleTo Include="ReOsuStoryboardPlayer.Avalonia.Desktop.Tests" />
         <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
-        <PackageReference Include="DirectNAot" Version="1.8.1" />
+        <PackageReference Include="NAudio.Wasapi" Version="$(NAudioVersion)" />
         <PackageReference Include="FFmpeg.AutoGen.Bindings.DynamicallyLinked" Version="9.0.1.1" GeneratePathProperty="true" />
         <PackageReference Include="TqkLibrary.FFmpeg.Gpl3.Native.Win.x64" Version="9.0.2" GeneratePathProperty="true" />
         <PackageReference Include="Vortice.Vulkan" Version="3.4.0" />
