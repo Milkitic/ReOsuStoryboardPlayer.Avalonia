@@ -39,6 +39,60 @@ public sealed class Mp4ExportTests : IDisposable
         Assert.Single(directory.GetFiles());
     }
 
+    // These cases require a real NVIDIA adapter. A silent fallback to the readback path must fail them.
+    private sealed class NvencTheoryAttribute : TheoryAttribute
+    {
+        public NvencTheoryAttribute()
+        {
+            if (Environment.GetEnvironmentVariable("REOSU_TEST_NVENC") != "1")
+                Skip = "Set REOSU_TEST_NVENC=1 on a Windows machine with H.264 and HEVC NVENC.";
+        }
+    }
+
+    [NvencTheory]
+    [InlineData(VideoCodec.H264)]
+    [InlineData(VideoCodec.Hevc)]
+    public async Task NvencUsesUprightLimitedRangeBt709Textures(VideoCodec codec)
+    {
+        using var source = await LoadSource();
+        var options = Options with { Codec = codec, Encoder = VideoEncoder.Nvidia, FramesPerSecond = 60 };
+        using (var scene = await loader.LoadForExport(source, StoryboardFilterQuality.Low, false, false, default))
+        using (var video = VideoTrack.Open(options, options.Encoder, NullLogger.Instance))
+        {
+            video.Render(scene, 100);
+            CheckTexture(video, 0, 63, 102, 240); // Red
+            video.Render(scene, 200);
+            CheckTexture(video, 1, 32, 240, 118); // Blue
+        }
+
+        // Opening another session also exercises EGL device teardown and reuse.
+        var exporter = new WindowsVideoExporter(loader, NullLogger<WindowsVideoExporter>.Instance);
+        await exporter.ExportAsync(source, settings, options, null, default);
+        AssertStreams(options);
+    }
+
+    private static unsafe void CheckTexture(VideoTrack video, int index, int y, int u, int v)
+    {
+        var gpu = video.Convert(index);
+        Assert.Equal((int)AVPixelFormat.AV_PIX_FMT_D3D11, gpu->format);
+        Assert.Equal(index, gpu->pts);
+        var cpu = av_frame_alloc();
+        try
+        {
+            Assert.True(cpu != null && av_hwframe_transfer_data(cpu, gpu, 0) >= 0);
+            Assert.Equal((int)AVPixelFormat.AV_PIX_FMT_NV12, cpu->format);
+            var center = cpu->data[0] + 120 * cpu->linesize[0] + 160;
+            var chroma = cpu->data[1] + 60 * cpu->linesize[1] + 160;
+            Assert.InRange((int)*center, y - 2, y + 2);
+            Assert.InRange((int)chroma[0], u - 2, u + 2);
+            Assert.InRange((int)chroma[1], v - 2, v + 2);
+            // A white marker above the central square distinguishes the GL and D3D origins.
+            Assert.InRange((int)cpu->data[0][60 * cpu->linesize[0] + 160], 233, 237);
+            Assert.InRange((int)cpu->data[0][180 * cpu->linesize[0] + 160], 14, 18);
+        }
+        finally { av_frame_free(&cpu); }
+    }
+
     private static unsafe void AssertStreams(VideoExportOptions options)
     {
         AVFormatContext* input = null;
@@ -48,7 +102,8 @@ public sealed class Mp4ExportTests : IDisposable
             Assert.True(avformat_find_stream_info(input, null) >= 0);
             Assert.Equal(options.IncludeAudio ? 2u : 1u, input->nb_streams);
             var video = input->streams[0];
-            Assert.Equal(AVCodecID.AV_CODEC_ID_H264, video->codecpar->codec_id);
+            Assert.Equal(options.Codec == VideoCodec.H264 ? AVCodecID.AV_CODEC_ID_H264 : AVCodecID.AV_CODEC_ID_HEVC,
+                video->codecpar->codec_id);
             Assert.Equal(options.Width, video->codecpar->width);
             Assert.Equal(options.Height, video->codecpar->height);
             Assert.Equal(options.FrameCount, video->nb_frames);
@@ -113,7 +168,7 @@ public sealed class Mp4ExportTests : IDisposable
             using (var osu = zip.CreateEntry("Test [Normal].osu").Open())
                 osu.Write("osu file format v14\n\n[General]\nAudioFilename: song.wav\nMode: 0\n\n[Events]\n"u8);
             using (var osb = zip.CreateEntry("scene.osb").Open())
-                osb.Write("[Events]\nSprite,Foreground,Centre,\"box.png\",320,240\n S,0,0,400,20\n C,0,0,199,255,0,0\n C,0,200,400,0,0,255\n"u8);
+                osb.Write("[Events]\nSprite,Foreground,Centre,\"box.png\",320,240\n S,0,0,400,20\n C,0,0,199,255,0,0\n C,0,200,400,0,0,255\nSprite,Foreground,Centre,\"box.png\",320,120\n S,0,0,400,4\n"u8);
             using (var image = zip.CreateEntry("box.png").Open())
             using (var surface = SKSurface.Create(new SKImageInfo(8, 8)))
             {

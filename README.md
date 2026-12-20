@@ -28,6 +28,10 @@ Open a storyboard and select **Export MP4** at the right of its title in the pla
 
 The export worker runs the storyboard renderer on a separate Skia surface using ANGLE or software. It uses the current widescreen, filtering and antialiasing settings. The export clock is independent of playback speed, display refresh, window size and the FPS overlay.
 
+On NVIDIA hardware, H.264 and HEVC exports share one Direct3D 11 device between ANGLE and NVENC. The GPU converts each rendered texture to limited-range BT.709 NV12. This avoids a full-frame CPU readback, conversion and upload. If the driver cannot initialize this path, the exporter retries NVENC with system memory. To check encoder load, watch **Video Encode** in Task Manager or `utilization.encoder` in `nvidia-smi`.
+
+To run the Direct3D texture tests, set `REOSU_TEST_NVENC=1` and run `dotnet test ReOsuStoryboardPlayer.Avalonia.Desktop.Tests` on a Windows machine with both H.264 and HEVC NVENC support.
+
 The desktop project uses [FFmpeg.AutoGen](https://github.com/Ruslan-B/FFmpeg.AutoGen) with [FFmpeg 9.0.2 shared libraries for Windows x64](https://www.nuget.org/packages/TqkLibrary.FFmpeg.Gpl3.Native.Win.x64/9.0.2) (GPL-3.0-or-later). NuGet supplies the DLLs. Keep them and the bundled license notices with the published app. Export does not invoke a command-line executable.
 
 ### Export MP4 in a browser
