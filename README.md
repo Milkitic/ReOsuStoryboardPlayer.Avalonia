@@ -28,9 +28,11 @@ Open a storyboard and select **Export MP4** at the right of its title in the pla
 
 The export worker runs the storyboard renderer on a separate Skia surface using ANGLE or software. It uses the current widescreen, filtering and antialiasing settings. The export clock is independent of playback speed, display refresh, window size and the FPS overlay.
 
-On NVIDIA hardware, H.264 and HEVC exports share one Direct3D 11 device between ANGLE and NVENC. The GPU converts each rendered texture to limited-range BT.709 NV12. This avoids a full-frame CPU readback, conversion and upload. If the driver cannot initialize this path, the exporter retries NVENC with system memory. To check encoder load, watch **Video Encode** in Task Manager or `utilization.encoder` in `nvidia-smi`.
+When the driver supports it, ANGLE renders on the encoding adapter and the Direct3D 11 video processor converts each frame to limited-range BT.709 NV12. NVENC, AMF and Media Foundation take Direct3D 11 textures. Quick Sync maps those textures to Intel surfaces. Direct3D 12 Video shares textures and fences with Direct3D 11. These paths keep frames on the GPU. Software encoders can also use GPU color conversion and read back the smaller NV12 frames.
 
-To run the Direct3D texture tests, set `REOSU_TEST_NVENC=1` and run `dotnet test ReOsuStoryboardPlayer.Avalonia.Desktop.Tests` on a Windows machine with both H.264 and HEVC NVENC support.
+If setup or the first frame fails, the exporter retries the same encoder with system memory before writing the MP4 header. Only **Automatic** can switch encoders. To check encoder load, watch **Video Encode** in Task Manager or `utilization.encoder` in `nvidia-smi`.
+
+Run `dotnet test ReOsuStoryboardPlayer.Avalonia.Desktop.Tests` on Windows. To test GPU input and decode the resulting H.264 and HEVC clips, set one or more of `REOSU_TEST_NVENC`, `REOSU_TEST_QSV`, `REOSU_TEST_AMF`, `REOSU_TEST_MF` and `REOSU_TEST_D3D12` to `1` for devices that support both codecs. These tests fail if the encoder falls back to system memory.
 
 The desktop project uses [FFmpeg.AutoGen](https://github.com/Ruslan-B/FFmpeg.AutoGen) with [FFmpeg 9.0.2 shared libraries for Windows x64](https://www.nuget.org/packages/TqkLibrary.FFmpeg.Gpl3.Native.Win.x64/9.0.2) (GPL-3.0-or-later). NuGet supplies the DLLs. Keep them and the bundled license notices with the published app. Export does not invoke a command-line executable.
 

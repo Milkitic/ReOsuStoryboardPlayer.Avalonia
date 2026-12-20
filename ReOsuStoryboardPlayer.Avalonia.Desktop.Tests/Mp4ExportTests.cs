@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.IO.Compression;
 using System.Threading;
 using System.Threading.Tasks;
@@ -27,70 +29,128 @@ public sealed class Mp4ExportTests : IDisposable
     public void Dispose() => directory.Delete(true);
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ExportFromArchiveProducesAPlayableClipWithoutAWindow(bool audio)
+    [InlineData(VideoCodec.H264, true)]
+    [InlineData(VideoCodec.H264, false)]
+    [InlineData(VideoCodec.Hevc, true)]
+    public async Task ExportFromArchiveProducesAPlayableClipWithoutAWindow(VideoCodec codec, bool audio)
     {
         using var source = await LoadSource();
         var exporter = new WindowsVideoExporter(loader, NullLogger<WindowsVideoExporter>.Instance);
-        var options = Options with { IncludeAudio = audio };
+        var options = Options with { Codec = codec, IncludeAudio = audio };
         await exporter.ExportAsync(source, settings, options, null, default);
         AssertStreams(options);
         Assert.Single(directory.GetFiles());
     }
 
-    // These cases require a real NVIDIA adapter. A silent fallback to the readback path must fail them.
-    private sealed class NvencTheoryAttribute : TheoryAttribute
+    public static IEnumerable<object[]> HardwareCases()
     {
-        public NvencTheoryAttribute()
+        (string Flag, VideoEncoder Encoder)[] devices =
+        [
+            ("NVENC", VideoEncoder.Nvidia), ("QSV", VideoEncoder.Intel), ("AMF", VideoEncoder.Amd),
+            ("MF", VideoEncoder.MediaFoundation), ("D3D12", VideoEncoder.Direct3D12)
+        ];
+        foreach (var (flag, encoder) in devices)
         {
-            if (Environment.GetEnvironmentVariable("REOSU_TEST_NVENC") != "1")
-                Skip = "Set REOSU_TEST_NVENC=1 on a Windows machine with H.264 and HEVC NVENC.";
+            if (Environment.GetEnvironmentVariable($"REOSU_TEST_{flag}") != "1") continue;
+            yield return [encoder, VideoCodec.H264];
+            yield return [encoder, VideoCodec.Hevc];
         }
     }
 
-    [NvencTheory]
-    [InlineData(VideoCodec.H264)]
-    [InlineData(VideoCodec.Hevc)]
-    public async Task NvencUsesUprightLimitedRangeBt709Textures(VideoCodec codec)
+    private sealed class HardwareTheoryAttribute : TheoryAttribute
+    {
+        public HardwareTheoryAttribute()
+        {
+            if (!HardwareCases().Any())
+                Skip = "Set REOSU_TEST_NVENC, REOSU_TEST_QSV, REOSU_TEST_AMF, REOSU_TEST_MF or REOSU_TEST_D3D12 to 1.";
+        }
+    }
+
+    [HardwareTheory]
+    [MemberData(nameof(HardwareCases))]
+    public async Task HardwareEncoderPreservesFrameOrderOrientationAndBt709(VideoEncoder encoder, VideoCodec codec)
     {
         using var source = await LoadSource();
-        var options = Options with { Codec = codec, Encoder = VideoEncoder.Nvidia, FramesPerSecond = 60 };
-        using (var scene = await loader.LoadForExport(source, StoryboardFilterQuality.Low, false, false, default))
-        using (var video = VideoTrack.Open(options, options.Encoder, NullLogger.Instance))
+        var options = Options with
         {
-            video.Render(scene, 100);
-            CheckTexture(video, 0, 63, 102, 240); // Red
-            video.Render(scene, 200);
-            CheckTexture(video, 1, 32, 240, 118); // Blue
+            // 360 requires a 368-line backing texture on the Quick Sync path.
+            Encoder = encoder, Codec = codec, Width = 640, Height = 360, FramesPerSecond = 60, VideoKbps = 5000
+        };
+        using (var scene = await loader.LoadForExport(source, StoryboardFilterQuality.Low, false, false, default))
+        using (var video = VideoTrack.Open(scene, options, encoder, NullLogger.Instance))
+        {
+            // A valid MP4 alone would also pass on the slower compatibility path.
+            Assert.True(video.UsesGpuConversion);
+            unsafe
+            {
+                Assert.Equal(encoder switch
+                {
+                    VideoEncoder.Intel => AVPixelFormat.AV_PIX_FMT_QSV,
+                    VideoEncoder.Direct3D12 => AVPixelFormat.AV_PIX_FMT_D3D12,
+                    _ => AVPixelFormat.AV_PIX_FMT_D3D11
+                }, video.Context->pix_fmt);
+            }
         }
 
-        // Opening another session also exercises EGL device teardown and reuse.
+        // Reopen the device, then inspect what the decoder actually receives, including delayed frames.
         var exporter = new WindowsVideoExporter(loader, NullLogger<WindowsVideoExporter>.Instance);
         await exporter.ExportAsync(source, settings, options, null, default);
         AssertStreams(options);
     }
 
-    private static unsafe void CheckTexture(VideoTrack video, int index, int y, int u, int v)
+    private static unsafe void AssertFrames(AVFormatContext* input, int expected)
     {
-        var gpu = video.Convert(index);
-        Assert.Equal((int)AVPixelFormat.AV_PIX_FMT_D3D11, gpu->format);
-        Assert.Equal(index, gpu->pts);
-        var cpu = av_frame_alloc();
+        var parameters = input->streams[0]->codecpar;
+        var codec = avcodec_find_decoder(parameters->codec_id);
+        Assert.True(codec != null);
+        var decoder = avcodec_alloc_context3(codec);
+        var packet = av_packet_alloc();
+        var frame = av_frame_alloc();
         try
         {
-            Assert.True(cpu != null && av_hwframe_transfer_data(cpu, gpu, 0) >= 0);
-            Assert.Equal((int)AVPixelFormat.AV_PIX_FMT_NV12, cpu->format);
-            var center = cpu->data[0] + 120 * cpu->linesize[0] + 160;
-            var chroma = cpu->data[1] + 60 * cpu->linesize[1] + 160;
-            Assert.InRange((int)*center, y - 2, y + 2);
-            Assert.InRange((int)chroma[0], u - 2, u + 2);
-            Assert.InRange((int)chroma[1], v - 2, v + 2);
-            // A white marker above the central square distinguishes the GL and D3D origins.
-            Assert.InRange((int)cpu->data[0][60 * cpu->linesize[0] + 160], 233, 237);
-            Assert.InRange((int)cpu->data[0][180 * cpu->linesize[0] + 160], 14, 18);
+            Assert.True(decoder != null && packet != null && frame != null);
+            Assert.True(avcodec_parameters_to_context(decoder, parameters) >= 0);
+            Assert.True(avcodec_open2(decoder, codec, null) >= 0);
+            var count = 0;
+            while (true)
+            {
+                var end = av_read_frame(input, packet) < 0;
+                if (end || packet->stream_index == 0)
+                {
+                    Assert.True(avcodec_send_packet(decoder, end ? null : packet) >= 0);
+                    int status;
+                    while ((status = avcodec_receive_frame(decoder, frame)) == 0)
+                    {
+                        AssertFrame(frame, count < expected / 2);
+                        count++;
+                    }
+                    Assert.Equal(end ? ffmpeg.AVERROR_EOF : ffmpeg.AVERROR(ffmpeg.EAGAIN), status);
+                }
+                av_packet_unref(packet);
+                if (end) break;
+            }
+            Assert.Equal(expected, count);
         }
-        finally { av_frame_free(&cpu); }
+        finally
+        {
+            av_frame_free(&frame);
+            av_packet_free(&packet);
+            avcodec_free_context(&decoder);
+        }
+    }
+
+    private static unsafe void AssertFrame(AVFrame* frame, bool red)
+    {
+        Assert.Equal((int)AVPixelFormat.AV_PIX_FMT_YUV420P, frame->format);
+        var x = frame->width / 2;
+        var y = frame->height / 2;
+        var (luma, u, v) = red ? (63, 102, 240) : (32, 240, 118);
+        Assert.InRange((int)frame->data[0][y * frame->linesize[0] + x], luma - 4, luma + 4);
+        Assert.InRange((int)frame->data[1][y / 2 * frame->linesize[1] + x / 2], u - 4, u + 4);
+        Assert.InRange((int)frame->data[2][y / 2 * frame->linesize[2] + x / 2], v - 4, v + 4);
+        // A white marker above the central square distinguishes the GL and D3D origins.
+        Assert.InRange((int)frame->data[0][y / 2 * frame->linesize[0] + x], 231, 239);
+        Assert.InRange((int)frame->data[0][3 * y / 2 * frame->linesize[0] + x], 12, 20);
     }
 
     private static unsafe void AssertStreams(VideoExportOptions options)
@@ -110,6 +170,7 @@ public sealed class Mp4ExportTests : IDisposable
             Assert.Equal(0, video->start_time);
             var milliseconds = new AVRational { num = 1, den = 1000 };
             Assert.Equal(200, av_rescale_q(video->duration, video->time_base, milliseconds));
+            AssertFrames(input, options.FrameCount);
             if (options.IncludeAudio)
             {
                 var audio = input->streams[1];
