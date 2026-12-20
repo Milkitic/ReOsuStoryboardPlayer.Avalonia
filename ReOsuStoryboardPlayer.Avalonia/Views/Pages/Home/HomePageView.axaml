@@ -6,254 +6,585 @@
     xmlns:home="clr-namespace:ReOsuStoryboardPlayer.Avalonia.ViewModels.Pages.Home"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:pages="clr-namespace:ReOsuStoryboardPlayer.Avalonia.Views.Pages"
-    xmlns:avalonia="clr-namespace:FluentIcons.Avalonia;assembly=FluentIcons.Avalonia"
+    xmlns:ic="using:FluentIcons.Avalonia"
+    xmlns:input="using:Avalonia.Input.TextInput"
     x:DataType="home:HomePageViewModel"
-    d:DesignHeight="450"
-    d:DesignWidth="800"
+    DragDrop.AllowDrop="True"
+    d:DesignHeight="820"
+    d:DesignWidth="960"
     mc:Ignorable="d">
     <Design.DataContext>
         <home:HomePageViewModel />
     </Design.DataContext>
-    <ScrollViewer>
-        <Grid Margin="10">
-            <!-- Welcome界面 -->
-            <StackPanel MaxWidth="1000">
-                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
-                    <TextBlock Text="ReOsuStoryboardPlayer" FontSize="40" />
-                </Viewbox>
 
-                <Button Margin="0,10" Content="Load Storyboard" Classes="accent"
-                        Command="{Binding LoadStoryboardInstanceCommand}" />
+    <Panel>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <Border Padding="16,16,16,28">
+                <StackPanel MaxWidth="920" HorizontalAlignment="Stretch" Spacing="16">
 
-                <Expander Margin="0,10,0,0" IsExpanded="True">
-                    <Expander.Header>
-                        <StackPanel Orientation="Horizontal">
-                            <avalonia:SymbolIcon FontSize="20" Symbol="PlaySettings"
-                                                 IconVariant="Filled" />
-                            <TextBlock VerticalAlignment="Center" Margin="10,0" Text="Player Settings" />
-                        </StackPanel>
-                    </Expander.Header>
-                    <StackPanel>
-                        <TextBlock Text="{Binding SettingsStore.Error}" IsVisible="{Binding !!SettingsStore.Error}"
-                                   TextWrapping="Wrap" Foreground="DarkOrange" Margin="0,0,0,8" />
-                        <StackPanel IsVisible="{Binding !!Graphics}" Spacing="8" Margin="0,0,0,12">
-                            <Grid ColumnDefinitions="108,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="3">
-                                <TextBlock VerticalAlignment="Center" Text="Graphics API" />
-                                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
-                                          AutomationProperties.Name="Graphics API"
-                                          ItemsSource="{Binding Graphics.Apis}"
-                                          SelectedItem="{Binding Graphics.Api, Mode=TwoWay}" />
-                                <TextBlock Grid.Row="1" Grid.Column="1" Opacity="0.8" TextWrapping="Wrap"
-                                           Text="{Binding Graphics.ActiveApi, StringFormat='In use · {0}'}" />
-                                <TextBlock Grid.Row="2" Grid.Column="1" TextWrapping="Wrap" Foreground="DarkOrange"
-                                           IsVisible="{Binding !!Graphics.ApiError}" Text="{Binding Graphics.ApiError}" />
-                            </Grid>
-                            <Grid ColumnDefinitions="108,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="3">
-                                <TextBlock VerticalAlignment="Center" Text="GPU" />
-                                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
-                                          AutomationProperties.Name="GPU"
-                                          IsEnabled="{Binding Graphics.CanSelectGpu}"
-                                          ItemsSource="{Binding Graphics.Gpus}"
-                                          SelectedIndex="{Binding Graphics.GpuIndex, Mode=TwoWay}" />
-                                <TextBlock Grid.Row="1" Grid.Column="1" Opacity="0.8" TextWrapping="Wrap"
-                                           Text="{Binding Graphics.ActiveGpu, StringFormat='In use · {0}'}" />
-                                <TextBlock Grid.Row="2" Grid.Column="1" Opacity="0.8" TextWrapping="Wrap"
-                                           IsVisible="{Binding !!Graphics.GpuHint}" Text="{Binding Graphics.GpuHint}" />
-                                <TextBlock Grid.Row="3" Grid.Column="1" TextWrapping="Wrap" Foreground="DarkOrange"
-                                           IsVisible="{Binding !!Graphics.GpuError}" Text="{Binding Graphics.GpuError}" />
-                            </Grid>
-                            <TextBlock Text="Graphics API and GPU changes take effect after restarting the player."
-                                       TextWrapping="Wrap" IsVisible="{Binding !Graphics.RestartPending}" />
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12" IsVisible="{Binding Graphics.RestartPending}">
-                                <TextBlock Text="Restart the player to apply your graphics changes." FontWeight="SemiBold"
-                                           TextWrapping="Wrap" VerticalAlignment="Center" />
-                                <Button Grid.Column="1" Classes="accent" Content="Restart"
-                                        Command="{Binding RestartCommand}" />
-                            </Grid>
-                        </StackPanel>
-                        <FlexPanel Wrap="Wrap" JustifyContent="FlexStart" ColumnSpacing="10" RowSpacing="4" AlignItems="Center">
-                            <CheckBox IsChecked="{Binding StoryboardPlayerSetting.AllowLog}"
-                                      Content="Allow storyboard core log" />
-                            <CheckBox IsChecked="{Binding StoryboardPlayerSetting.DebugMode}"
-                                      Content="Enable debug mode" />
-                            <CheckBox IsChecked="{Binding StoryboardPlayerSetting.FunReverseEasing}"
-                                      Content="Enable funny reverse all objects' easing" />
-                            <CheckBox IsChecked="{Binding StoryboardPlayerSetting.AntiAliasing}"
-                                      Content="Enable anti-aliasing" />
-                            <CheckBox IsChecked="{Binding StoryboardPlayerSetting.ShowProfileSuggest}"
-                                      Content="Show profile suggest at console log" />
-                            <CheckBox IsChecked="{Binding StoryboardPlayerSetting.EnableLoopCommandUnrolling}"
-                                      Content="Enable unroll loop commands" />
-                            <CheckBox IsChecked="{Binding StoryboardPlayerSetting.EnableSplitMoveScaleCommand}"
-                                      Content="Enable split M/S commands into MX/MY/SX/SY commands" />
+                    <!-- ==================== Hero Banner ==================== -->
+                    <Border Classes="HeroCard">
+                        <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                   ColumnSpacing="20" RowSpacing="14">
+                            <StackPanel Flex.Grow="1" Flex.Shrink="1" Flex.Basis="240" Spacing="4">
+                                <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" MaxHeight="36">
+                                    <TextBlock Text="ReOsuStoryboardPlayer" Classes="TitleLarge" />
+                                </Viewbox>
+                                <TextBlock Text="osu! storyboard player &amp; MP4 exporter"
+                                           Classes="Caption" TextWrapping="Wrap" />
+                                <FlexPanel Wrap="Wrap" ColumnSpacing="6" RowSpacing="6" Margin="0,4,0,0">
+                                    <Border Classes="StatusPill">
+                                        <TextBlock Classes="Caption Mono"
+                                                   Text="{Binding AssemblyVersion, StringFormat='v{0}'}" />
+                                    </Border>
+                                    <Border Classes="StatusPill"
+                                            IsVisible="{Binding !!Graphics.ActiveApi, FallbackValue=False}">
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <ic:SymbolIcon Symbol="Desktop" FontSize="12"
+                                                           Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                            <TextBlock Classes="Caption"
+                                                       Text="{Binding Graphics.ActiveApi}" />
+                                        </StackPanel>
+                                    </Border>
+                                </FlexPanel>
+                            </StackPanel>
+
+                            <StackPanel Spacing="6" Flex.Shrink="0" HorizontalAlignment="Stretch">
+                                <Button Classes="accent"
+                                        HorizontalAlignment="Stretch"
+                                        HorizontalContentAlignment="Center"
+                                        Command="{Binding LoadStoryboardInstanceCommand}"
+                                        Padding="20,10" MinHeight="42" CornerRadius="6"
+                                        AutomationProperties.Name="Load Storyboard">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <ic:SymbolIcon Symbol="FolderOpen" FontSize="16" IconVariant="Filled" />
+                                        <TextBlock Text="Load Storyboard" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <TextBlock Text="or drop .osz / folder"
+                                           Classes="Caption"
+                                           HorizontalAlignment="Center"
+                                           IsVisible="{OnPlatform True, Android=False, Browser=False}" />
+                            </StackPanel>
                         </FlexPanel>
+                    </Border>
 
-                        <FlexPanel Margin="0,5,0,0" Wrap="Wrap" AlignItems="Center" RowSpacing="4">
-                            <TextBlock VerticalAlignment="Center" Text="Filter quality:" />
-                            <ComboBox Margin="5" ItemsSource="{Binding FilterQualities}"
-                                      SelectedItem="{Binding StoryboardPlayerSetting.FilterQuality}" />
-                        </FlexPanel>
-
-                        <CheckBox Margin="0,5,0,0" IsChecked="{Binding StoryboardPlayerSetting.SyncToDisplay}"
-                                  Content="Sync to display refresh rate (platform default)" />
-
-                        <FlexPanel Margin="0,5,0,0" Wrap="Wrap" AlignItems="Center" RowSpacing="4"
-                                   IsEnabled="{Binding !StoryboardPlayerSetting.SyncToDisplay}">
-                            <TextBlock VerticalAlignment="Center" Text="Playback FPS limit (0 = unlimited)" />
-                            <NumericUpDown Margin="5,0" Width="120" Minimum="0" Maximum="2147483647"
-                                           ParsingNumberStyle="Integer" ClipValueToMinMax="True"
-                                           Value="{Binding StoryboardPlayerSetting.PlaybackFrameRateLimit, Mode=TwoWay}" />
-                        </FlexPanel>
-
-                        <CheckBox Margin="0,5,0,0" IsChecked="{Binding StoryboardPlayerSetting.ShowPerformanceOverlay}"
-                                  Content="Show performance overlay (FPS and frame time)" />
-
-                        <FlexPanel Margin="0,5,0,0" Wrap="Wrap" AlignItems="Center" RowSpacing="4">
-                            <TextBlock VerticalAlignment="Center" Text="Storyboard control size:" />
-                            <ComboBox Margin="5" ItemsSource="{Binding WideScreenOptions}"
-                                      SelectedItem="{Binding StoryboardPlayerSetting.WideScreenOption}" />
-                        </FlexPanel>
-
-                        <FlexPanel Margin="0,5,0,0" Wrap="Wrap" AlignItems="Center" RowSpacing="4">
-                            <TextBlock VerticalAlignment="Center" Text="Default audio lead-in time" />
-                            <TextBox Margin="5,0" Width="84"
-                                     Text="{Binding StoryboardPlayerSetting.DefaultAudioLeadInSeconds}" />
-                            <TextBlock VerticalAlignment="Center" Text="seconds when unspecified" />
-                            <CheckBox Margin="5,0,0,0" IsChecked="{Binding StoryboardPlayerSetting.ForceApplyDefaultAudioLeadInIfValueIsZero}"
-                                      Content="Override when the beatmap's audio lead-in is zero" />
-                        </FlexPanel>
-
-                        <FlexPanel IsEnabled="{OnPlatform True, Windows=False}" Margin="0,5,0,0" Wrap="Wrap" AlignItems="Center" RowSpacing="4">
-                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Audio sample rate (−1 disables resampling)" />
-                            <TextBox Margin="5,0" Width="84" Text="{Binding StoryboardPlayerSetting.AudioSampleRate}" />
-                        </FlexPanel>
-
-                        <FlexPanel IsEnabled="{OnPlatform False, Windows=True}" Margin="0,5,0,0"
-                                   Wrap="Wrap" AlignItems="Center" RowSpacing="4">
-                            <TextBlock VerticalAlignment="Center" Text="Audio period:" />
-                            <ComboBox Margin="5" ItemsSource="{Binding WASAPIPeriods}"
-                                      SelectedItem="{Binding StoryboardPlayerSetting.WindowsAudioPeriod}" />
-                        </FlexPanel>
-
-                        <FlexPanel IsEnabled="{Binding IsSupportMultiThreaded}" Margin="0,5,0,0" Wrap="Wrap" AlignItems="Center" RowSpacing="4">
-                            <TextBlock VerticalAlignment="Center" Text="Use" />
-                            <TextBox Margin="5,0" Width="84" Text="{Binding StoryboardPlayerSetting.UpdateThreadCount}" />
-                            <TextBlock VerticalAlignment="Center"
-                                       Text="threads for storyboard playback" />
-                        </FlexPanel>
-
-                        <FlexPanel IsEnabled="{Binding IsSupportMultiThreaded}" Margin="0,5,0,0" Wrap="Wrap" AlignItems="Center" RowSpacing="4">
-                            <TextBlock VerticalAlignment="Center"
-                                       TextWrapping="Wrap" Text="Use multiple threads above this command count" />
-                            <TextBox Margin="5,0" Width="84"
-                                     Text="{Binding StoryboardPlayerSetting.ParallelParseCommandLimitCount}" />
-                        </FlexPanel>
-
-                        <FlexPanel IsEnabled="{Binding IsSupportMultiThreaded}" Margin="0,5,0,0" Wrap="Wrap" AlignItems="Center" RowSpacing="4">
-                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Use multiple threads above this object count" />
-                            <TextBox Margin="5,0" Width="84"
-                                     Text="{Binding StoryboardPlayerSetting.ParallelUpdateObjectsLimitCount}" />
-                        </FlexPanel>
-
-                        <FlexPanel Margin="0,10,0,0" Wrap="Wrap" AlignItems="Center" RowSpacing="4" ColumnSpacing="10">
-                            <Button Content="Save Settings" Command="{Binding SaveSettingCommand}" />
-                            <TextBlock Text="Settings and volume save automatically." TextWrapping="Wrap" Opacity="0.8" />
-                        </FlexPanel>
-                    </StackPanel>
-                </Expander>
-
-                <Expander Margin="0,10,0,0" IsExpanded="True">
-                    <Expander.Header>
-                        <StackPanel Orientation="Horizontal">
-                            <avalonia:SymbolIcon FontSize="20" Symbol="Info"
-                                                 IconVariant="Filled" />
-                            <TextBlock VerticalAlignment="Center" Margin="10,0" Text="About" />
-                        </StackPanel>
-                    </Expander.Header>
-                    <StackPanel>
-                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="*,*,*,*,*">
-                            <!--    -->
-                            <Label
-                                Grid.Row="0"
-                                Grid.Column="0"
-                                HorizontalAlignment="Right"
-                                Content="CommitHash:" />
-                            <Label
-                                Grid.Row="0"
-                                Grid.Column="1"
-                                Content="{Binding ProgramCommitIdShort}"
-                                FontWeight="Bold" />
-                            <!--    -->
-                            <Label
-                                Grid.Row="1"
-                                Grid.Column="0"
-                                HorizontalAlignment="Right"
-                                Content="CommitTime:" />
-                            <Label
-                                Grid.Row="1"
-                                Grid.Column="1"
-                                Content="{Binding ProgramCommitDate, StringFormat=yyyy/M/dd H:mm:ss.fff}"
-                                FontWeight="Bold" />
-                            <!--    -->
-                            <Label
-                                Grid.Row="2"
-                                Grid.Column="0"
-                                HorizontalAlignment="Right"
-                                Content="BuildTime:" />
-                            <Label
-                                Grid.Row="2"
-                                Grid.Column="1"
-                                Content="{Binding ProgramBuildTime}"
-                                FontWeight="Bold" />
-                            <!--    -->
-                            <Label
-                                Grid.Row="3"
-                                Grid.Column="0"
-                                HorizontalAlignment="Right"
-                                Content="BuildConfiguration:" />
-                            <Label
-                                Grid.Row="3"
-                                Grid.Column="1"
-                                Content="{Binding ProgramBuildConfiguration}"
-                                FontWeight="Bold" />
-                            <!--    -->
-                            <Label
-                                Grid.Row="4"
-                                Grid.Column="0"
-                                HorizontalAlignment="Right"
-                                Content="BuildVersion:" />
-                            <Label
-                                Grid.Row="4"
-                                Grid.Column="1"
-                                Content="{Binding AssemblyVersion}"
-                                FontWeight="Bold" />
+                    <!-- ==================== Status & Restart InfoBars ==================== -->
+                    <Border Classes="InfoBar Warning" IsVisible="{Binding !!SettingsStore.Error}">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                            <ic:SymbolIcon Symbol="Warning" IconVariant="Filled" FontSize="20" VerticalAlignment="Top"
+                                           Foreground="{DynamicResource SystemFillColorCautionBrush}" />
+                            <TextBlock Grid.Column="1" Text="{Binding SettingsStore.Error}"
+                                       TextWrapping="Wrap" VerticalAlignment="Center" />
                         </Grid>
+                    </Border>
 
-                        <StackPanel Margin="10" Orientation="Horizontal">
-                            <TextBlock Text="github"
-                                       Foreground="DodgerBlue"
-                                       TextDecorations="Underline"
-                                       Cursor="Hand">
-                                <Interaction.Behaviors>
-                                    <ExecuteCommandOnPointerPressedBehavior Command="{Binding OpenURLCommand }"
-                                                                            CommandParameter="https://github.com/MikiraSora/ReOsuStoryboardPlayer.Avalonia" />
-                                </Interaction.Behaviors>
-                            </TextBlock>
-                            <!--
-                            <TextBlock Margin="10,0" Text="osu!user"
-                                       Foreground="DodgerBlue"
-                                       TextDecorations="Underline"
-                                       Cursor="Hand">
-                                <Interaction.Behaviors>
-                                    <ExecuteCommandOnPointerPressedBehavior Command="{Binding OpenURLCommand }"
-                                                                            CommandParameter="https://osu.ppy.sh/users/1344395" />
-                                </Interaction.Behaviors>
-                            </TextBlock>
-                            -->
-                        </StackPanel>
+                    <Border Classes="InfoBar Attention"
+                            IsVisible="{Binding Graphics.RestartPending, FallbackValue=False}">
+                        <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                   ColumnSpacing="14" RowSpacing="10">
+                            <Grid Flex.Grow="1" Flex.Basis="200" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <ic:SymbolIcon Symbol="ArrowSync" FontSize="20" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource SystemFillColorAttentionBrush}" />
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="Restart required" Classes="BodyStrong" />
+                                    <TextBlock Text="Restart to apply graphics changes."
+                                               Classes="Caption" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                            <Button Classes="DialogAction accent" Command="{Binding RestartCommand}" Flex.Shrink="0">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <ic:SymbolIcon Symbol="ArrowSync" FontSize="16" />
+                                    <TextBlock Text="Restart" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </FlexPanel>
+                    </Border>
+
+                    <!-- ==================== Section 1: Graphics & Display ==================== -->
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Graphics &amp; Display" Classes="SectionTitle" />
+                        <Border Classes="SettingsGroup">
+                            <StackPanel>
+                                <!-- Desktop Graphics API & GPU -->
+                                <StackPanel IsVisible="{Binding !!Graphics}">
+                                    <Border Classes="SettingRow">
+                                        <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                                   ColumnSpacing="16" RowSpacing="10">
+                                            <Grid Flex.Grow="1" Flex.Shrink="1" Flex.Basis="210"
+                                                  ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                                <ic:SymbolIcon Symbol="Desktop" FontSize="20" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                <StackPanel Grid.Column="1" Spacing="2">
+                                                    <TextBlock Text="Graphics API" Classes="BodyStrong" />
+                                                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                                               IsVisible="{Binding !!Graphics.ActiveApi}"
+                                                               Text="{Binding Graphics.ActiveApi, StringFormat='Active: {0}'}" />
+                                                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                                               IsVisible="{Binding !!Graphics.ApiError}"
+                                                               Text="{Binding Graphics.ApiError}" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <ComboBox Width="220" MaxWidth="280" Flex.Shrink="1"
+                                                      HorizontalAlignment="Stretch"
+                                                      AutomationProperties.Name="Graphics API"
+                                                      ItemsSource="{Binding Graphics.Apis}"
+                                                      SelectedItem="{Binding Graphics.Api, Mode=TwoWay}" />
+                                        </FlexPanel>
+                                    </Border>
+                                    <Border Classes="SettingRowDivider" />
+
+                                    <Border Classes="SettingRow">
+                                        <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                                   ColumnSpacing="16" RowSpacing="10">
+                                            <Grid Flex.Grow="1" Flex.Shrink="1" Flex.Basis="210"
+                                                  ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                                <ic:SymbolIcon Symbol="DeveloperBoard" FontSize="20" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                <StackPanel Grid.Column="1" Spacing="2">
+                                                    <TextBlock Text="GPU Adapter" Classes="BodyStrong" />
+                                                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                                               IsVisible="{Binding !!Graphics.ActiveGpu}"
+                                                               Text="{Binding Graphics.ActiveGpu, StringFormat='Active: {0}'}" />
+                                                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                                               IsVisible="{Binding !!Graphics.GpuHint}"
+                                                               Text="{Binding Graphics.GpuHint}" />
+                                                    <TextBlock Classes="Caption" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                                               IsVisible="{Binding !!Graphics.GpuError}"
+                                                               Text="{Binding Graphics.GpuError}" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <ComboBox Width="220" MaxWidth="280" Flex.Shrink="1"
+                                                      HorizontalAlignment="Stretch"
+                                                      AutomationProperties.Name="GPU"
+                                                      IsEnabled="{Binding Graphics.CanSelectGpu}"
+                                                      ItemsSource="{Binding Graphics.Gpus}"
+                                                      SelectedIndex="{Binding Graphics.GpuIndex, Mode=TwoWay}" />
+                                        </FlexPanel>
+                                    </Border>
+
+                                    <Border Padding="48,0,16,10"
+                                            IsVisible="{Binding !Graphics.RestartPending}">
+                                        <TextBlock Text="Changes apply after restart."
+                                                   Classes="Caption" TextWrapping="Wrap" />
+                                    </Border>
+                                    <Border Classes="SettingRowDivider" />
+                                </StackPanel>
+
+                                <!-- Aspect mode -->
+                                <Border Classes="SettingRow">
+                                    <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                               ColumnSpacing="16" RowSpacing="10">
+                                        <Grid Flex.Grow="1" Flex.Shrink="1" Flex.Basis="210"
+                                              ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <ic:SymbolIcon Symbol="SlideSize" FontSize="20" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                <TextBlock Text="Aspect mode" Classes="BodyStrong" />
+                                                <TextBlock Text="Auto, 4:3, or 16:9"
+                                                           Classes="Caption" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <ComboBox Width="220" Flex.Shrink="1" HorizontalAlignment="Stretch"
+                                                  AutomationProperties.Name="Storyboard control size"
+                                                  ItemsSource="{Binding WideScreenOptions}"
+                                                  SelectedItem="{Binding StoryboardPlayerSetting.WideScreenOption}" />
+                                    </FlexPanel>
+                                </Border>
+                                <Border Classes="SettingRowDivider" />
+
+                                <!-- Filter Quality -->
+                                <Border Classes="SettingRow">
+                                    <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                               ColumnSpacing="16" RowSpacing="10">
+                                        <Grid Flex.Grow="1" Flex.Shrink="1" Flex.Basis="210"
+                                              ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <ic:SymbolIcon Symbol="Image" FontSize="20" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                <TextBlock Text="Texture filter" Classes="BodyStrong" />
+                                                <TextBlock Text="Sprite scaling smoothness"
+                                                           Classes="Caption" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <ComboBox Width="220" Flex.Shrink="1" HorizontalAlignment="Stretch"
+                                                  AutomationProperties.Name="Filter quality"
+                                                  ItemsSource="{Binding FilterQualities}"
+                                                  SelectedItem="{Binding StoryboardPlayerSetting.FilterQuality}" />
+                                    </FlexPanel>
+                                </Border>
+                                <Border Classes="SettingRowDivider" />
+
+                                <!-- Anti-Aliasing -->
+                                <Border Classes="SettingRow">
+                                    <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                               ColumnSpacing="16" RowSpacing="8">
+                                        <Grid Flex.Grow="1" Flex.Shrink="1" Flex.Basis="180"
+                                              ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <ic:SymbolIcon Symbol="Sparkle" FontSize="20" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                <TextBlock Text="Anti-aliasing" Classes="BodyStrong" />
+                                                <TextBlock Text="Smooth rotated edges"
+                                                           Classes="Caption" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <ToggleSwitch Classes="CompactSwitch"
+                                                      AutomationProperties.Name="Enable anti-aliasing"
+                                                      IsChecked="{Binding StoryboardPlayerSetting.AntiAliasing}" />
+                                    </FlexPanel>
+                                </Border>
+                                <Border Classes="SettingRowDivider" />
+
+                                <!-- Sync to Display -->
+                                <Border Classes="SettingRow">
+                                    <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                               ColumnSpacing="16" RowSpacing="8">
+                                        <Grid Flex.Grow="1" Flex.Shrink="1" Flex.Basis="180"
+                                              ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <ic:SymbolIcon Symbol="TopSpeed" FontSize="20" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                <TextBlock Text="Sync to display" Classes="BodyStrong" />
+                                                <TextBlock Text="Match display refresh rate"
+                                                           Classes="Caption" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <ToggleSwitch Classes="CompactSwitch"
+                                                      AutomationProperties.Name="Sync to display refresh rate"
+                                                      IsChecked="{Binding StoryboardPlayerSetting.SyncToDisplay}" />
+                                    </FlexPanel>
+                                </Border>
+                                <Border Classes="SettingRowDivider" />
+
+                                <!-- Playback FPS Limit -->
+                                <Border Classes="SettingRow"
+                                        IsEnabled="{Binding !StoryboardPlayerSetting.SyncToDisplay}">
+                                    <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                               ColumnSpacing="16" RowSpacing="10">
+                                        <Grid Flex.Grow="1" Flex.Shrink="1" Flex.Basis="210"
+                                              ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <ic:SymbolIcon Symbol="Timer" FontSize="20" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                <TextBlock Text="FPS limit" Classes="BodyStrong" />
+                                                <TextBlock Text="0 = unlimited"
+                                                           Classes="Caption" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <NumericUpDown Width="160" Minimum="0" Maximum="2147483647"
+                                                       ParsingNumberStyle="Integer" ClipValueToMinMax="True"
+                                                       AutomationProperties.Name="Playback FPS limit"
+                                                       Value="{Binding StoryboardPlayerSetting.PlaybackFrameRateLimit, Mode=TwoWay}">
+                                            <NumericUpDown.InnerRightContent>
+                                                <TextBlock Text="fps" Classes="InputUnit" />
+                                            </NumericUpDown.InnerRightContent>
+                                        </NumericUpDown>
+                                    </FlexPanel>
+                                </Border>
+                                <Border Classes="SettingRowDivider" />
+
+                                <!-- Performance Overlay -->
+                                <Border Classes="SettingRow">
+                                    <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                               ColumnSpacing="16" RowSpacing="8">
+                                        <Grid Flex.Grow="1" Flex.Shrink="1" Flex.Basis="180"
+                                              ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <ic:SymbolIcon Symbol="Gauge" FontSize="20" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                <TextBlock Text="Performance overlay" Classes="BodyStrong" />
+                                                <TextBlock Text="Show FPS and frame time"
+                                                           Classes="Caption" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <ToggleSwitch Classes="CompactSwitch"
+                                                      AutomationProperties.Name="Show performance overlay"
+                                                      IsChecked="{Binding StoryboardPlayerSetting.ShowPerformanceOverlay}" />
+                                    </FlexPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
-                </Expander>
-            </StackPanel>
-        </Grid>
-    </ScrollViewer>
+
+                    <!-- ==================== Section 2: Audio ==================== -->
+                    <StackPanel Spacing="6">
+                        <TextBlock Text="Audio" Classes="SectionTitle" />
+                        <Border Classes="SettingsGroup">
+                            <StackPanel>
+                                <Border Classes="SettingRow">
+                                    <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                               ColumnSpacing="16" RowSpacing="10">
+                                        <Grid Flex.Grow="1" Flex.Shrink="1" Flex.Basis="210"
+                                              ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <ic:SymbolIcon Symbol="Clock" FontSize="20" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                <TextBlock Text="Default audio lead-in" Classes="BodyStrong" />
+                                                <TextBlock Text="Fallback when unspecified"
+                                                           Classes="Caption" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBox Width="136"
+                                                 input:TextInputOptions.ContentType="Number"
+                                                 AutomationProperties.Name="Default audio lead-in seconds"
+                                                 Text="{Binding StoryboardPlayerSetting.DefaultAudioLeadInSeconds}">
+                                            <TextBox.InnerRightContent>
+                                                <TextBlock Text="s" Classes="InputUnit" />
+                                            </TextBox.InnerRightContent>
+                                        </TextBox>
+                                    </FlexPanel>
+                                </Border>
+                                <Border Classes="SettingRowDivider" />
+
+                                <Border Classes="SettingRow">
+                                    <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                               ColumnSpacing="16" RowSpacing="8">
+                                        <Grid Flex.Grow="1" Flex.Shrink="1" Flex.Basis="180"
+                                              ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                            <ic:SymbolIcon Symbol="MusicNote2" FontSize="20" VerticalAlignment="Center"
+                                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <StackPanel Grid.Column="1" Spacing="2">
+                                                <TextBlock Text="Override zero lead-in" Classes="BodyStrong" />
+                                                <TextBlock Text="Apply even if set to 0"
+                                                           Classes="Caption" TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <ToggleSwitch Classes="CompactSwitch"
+                                                      AutomationProperties.Name="Override zero lead-in"
+                                                      IsChecked="{Binding StoryboardPlayerSetting.ForceApplyDefaultAudioLeadInIfValueIsZero}" />
+                                    </FlexPanel>
+                                </Border>
+
+                                <!-- Windows WASAPI Audio Period -->
+                                <StackPanel IsVisible="{OnPlatform False, Windows=True}">
+                                    <Border Classes="SettingRowDivider" />
+                                    <Border Classes="SettingRow">
+                                        <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                                   ColumnSpacing="16" RowSpacing="10">
+                                            <Grid Flex.Grow="1" Flex.Shrink="1" Flex.Basis="210"
+                                                  ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                                <ic:SymbolIcon Symbol="SpeakerSettings" FontSize="20" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                <StackPanel Grid.Column="1" Spacing="2">
+                                                    <TextBlock Text="WASAPI audio period" Classes="BodyStrong" />
+                                                    <TextBlock Text="Lower reduces audio latency"
+                                                               Classes="Caption" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <ComboBox Width="180" HorizontalAlignment="Stretch"
+                                                      AutomationProperties.Name="Audio period"
+                                                      ItemsSource="{Binding WASAPIPeriods}"
+                                                      SelectedItem="{Binding StoryboardPlayerSetting.WindowsAudioPeriod}" />
+                                        </FlexPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- Non-Windows Audio Sample Rate -->
+                                <StackPanel IsVisible="{OnPlatform True, Windows=False}">
+                                    <Border Classes="SettingRowDivider" />
+                                    <Border Classes="SettingRow">
+                                        <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                                   ColumnSpacing="16" RowSpacing="10">
+                                            <Grid Flex.Grow="1" Flex.Shrink="1" Flex.Basis="210"
+                                                  ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                                <ic:SymbolIcon Symbol="SpeakerSettings" FontSize="20" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                <StackPanel Grid.Column="1" Spacing="2">
+                                                    <TextBlock Text="Audio sample rate" Classes="BodyStrong" />
+                                                    <TextBlock Text="-1 disables resampling"
+                                                               Classes="Caption" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <TextBox Width="136"
+                                                     input:TextInputOptions.ContentType="Number"
+                                                     AutomationProperties.Name="Audio sample rate"
+                                                     Text="{Binding StoryboardPlayerSetting.AudioSampleRate}">
+                                                <TextBox.InnerRightContent>
+                                                    <TextBlock Text="Hz" Classes="InputUnit" />
+                                                </TextBox.InnerRightContent>
+                                            </TextBox>
+                                        </FlexPanel>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- ==================== Section 3: Engine & Diagnostics ==================== -->
+                    <Expander Classes="SettingsExpander" IsExpanded="False">
+                        <Expander.Header>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="0,4">
+                                <ic:SymbolIcon Symbol="Wrench" FontSize="20" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <StackPanel Grid.Column="1" Spacing="2">
+                                    <TextBlock Text="Engine &amp; Diagnostics" Classes="BodyStrong" />
+                                    <TextBlock Text="Threading, parser, and debug"
+                                               Classes="Caption" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                        </Expander.Header>
+                        <StackPanel>
+                            <StackPanel IsVisible="{Binding IsSupportMultiThreaded}">
+                                <Border Classes="SettingRow">
+                                    <StackPanel Spacing="10">
+                                        <TextBlock Text="Multi-threading" Classes="BodyStrong" />
+                                        <FlexPanel Wrap="Wrap" ColumnSpacing="12" RowSpacing="10">
+                                            <StackPanel Flex.Grow="1" Flex.Shrink="1" Flex.Basis="170" Spacing="4">
+                                                <TextBlock Text="Playback threads" Classes="FieldLabel" />
+                                                <TextBox input:TextInputOptions.ContentType="Number"
+                                                         AutomationProperties.Name="Playback worker threads"
+                                                         Text="{Binding StoryboardPlayerSetting.UpdateThreadCount}" />
+                                            </StackPanel>
+                                            <StackPanel Flex.Grow="1" Flex.Shrink="1" Flex.Basis="170" Spacing="4">
+                                                <TextBlock Text="Parallel parse threshold" Classes="FieldLabel" />
+                                                <TextBox input:TextInputOptions.ContentType="Number"
+                                                         AutomationProperties.Name="Parallel parse command threshold"
+                                                         Text="{Binding StoryboardPlayerSetting.ParallelParseCommandLimitCount}" />
+                                            </StackPanel>
+                                            <StackPanel Flex.Grow="1" Flex.Shrink="1" Flex.Basis="170" Spacing="4">
+                                                <TextBlock Text="Parallel update threshold" Classes="FieldLabel" />
+                                                <TextBox input:TextInputOptions.ContentType="Number"
+                                                         AutomationProperties.Name="Parallel update object threshold"
+                                                         Text="{Binding StoryboardPlayerSetting.ParallelUpdateObjectsLimitCount}" />
+                                            </StackPanel>
+                                        </FlexPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Border Classes="SettingRowDivider" />
+                            </StackPanel>
+
+                            <Border Classes="SettingRow">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="Parser &amp; Core" Classes="BodyStrong" />
+                                    <FlexPanel Wrap="Wrap" ColumnSpacing="16" RowSpacing="8" AlignItems="Center">
+                                        <CheckBox Flex.Grow="1" Flex.Basis="220"
+                                                  IsChecked="{Binding StoryboardPlayerSetting.EnableLoopCommandUnrolling}"
+                                                  Content="Unroll loop commands" />
+                                        <CheckBox Flex.Grow="1" Flex.Basis="220"
+                                                  IsChecked="{Binding StoryboardPlayerSetting.EnableSplitMoveScaleCommand}"
+                                                  Content="Split M/S into MX/MY/SX/SY" />
+                                        <CheckBox Flex.Grow="1" Flex.Basis="220"
+                                                  IsChecked="{Binding StoryboardPlayerSetting.AllowLog}"
+                                                  Content="Enable core log" />
+                                        <CheckBox Flex.Grow="1" Flex.Basis="220"
+                                                  IsChecked="{Binding StoryboardPlayerSetting.ShowProfileSuggest}"
+                                                  Content="Console profiling hints" />
+                                        <CheckBox Flex.Grow="1" Flex.Basis="220"
+                                                  IsChecked="{Binding StoryboardPlayerSetting.DebugMode}"
+                                                  Content="Debug mode" />
+                                        <CheckBox Flex.Grow="1" Flex.Basis="220"
+                                                  IsChecked="{Binding StoryboardPlayerSetting.FunReverseEasing}"
+                                                  Content="Reverse all easings (Fun)" />
+                                    </FlexPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </Expander>
+
+                    <!-- ==================== About ==================== -->
+                    <Expander Classes="SettingsExpander" IsExpanded="False">
+                        <Expander.Header>
+                            <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                       ColumnSpacing="12" RowSpacing="6" Margin="0,4">
+                                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                    <ic:SymbolIcon Symbol="Info" FontSize="20"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock Text="About" Classes="BodyStrong" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <Border Classes="StatusPill">
+                                        <TextBlock Classes="Caption Mono"
+                                                   Text="{Binding AssemblyVersion, StringFormat='v{0}'}" />
+                                    </Border>
+                                    <Border Classes="StatusPill">
+                                        <TextBlock Classes="Caption Mono"
+                                                   Text="{Binding ProgramCommitIdShort}" />
+                                    </Border>
+                                </StackPanel>
+                            </FlexPanel>
+                        </Expander.Header>
+                        <Border Padding="16,14">
+                            <StackPanel Spacing="14">
+                                <FlexPanel Wrap="Wrap" ColumnSpacing="10" RowSpacing="10">
+                                    <Border Classes="MetaTile" Flex.Grow="1" Flex.Shrink="1" Flex.Basis="150">
+                                        <StackPanel Spacing="3">
+                                            <TextBlock Text="Version" Classes="Caption" />
+                                            <TextBlock Text="{Binding AssemblyVersion}" Classes="BodyStrong Mono" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="MetaTile" Flex.Grow="1" Flex.Shrink="1" Flex.Basis="150">
+                                        <StackPanel Spacing="3">
+                                            <TextBlock Text="Commit" Classes="Caption" />
+                                            <TextBlock Text="{Binding ProgramCommitIdShort}" Classes="BodyStrong Mono" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="MetaTile" Flex.Grow="1" Flex.Shrink="1" Flex.Basis="150">
+                                        <StackPanel Spacing="3">
+                                            <TextBlock Text="Configuration" Classes="Caption" />
+                                            <TextBlock Text="{Binding ProgramBuildConfiguration}" Classes="BodyStrong" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="MetaTile" Flex.Grow="1" Flex.Shrink="1" Flex.Basis="190">
+                                        <StackPanel Spacing="3">
+                                            <TextBlock Text="Commit Time" Classes="Caption" />
+                                            <TextBlock Text="{Binding ProgramCommitDate, StringFormat=yyyy/M/dd H:mm:ss.fff}"
+                                                       Classes="Caption Mono"
+                                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Classes="MetaTile" Flex.Grow="1" Flex.Shrink="1" Flex.Basis="190">
+                                        <StackPanel Spacing="3">
+                                            <TextBlock Text="Build Time" Classes="Caption" />
+                                            <TextBlock Text="{Binding ProgramBuildTime}"
+                                                       Classes="Caption Mono"
+                                                       Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                </FlexPanel>
+
+                                <HyperlinkButton Command="{Binding OpenURLCommand}"
+                                                 CommandParameter="https://github.com/MikiraSora/ReOsuStoryboardPlayer.Avalonia"
+                                                 Padding="6,4">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <ic:SymbolIcon Symbol="Code" FontSize="16" />
+                                        <TextBlock Text="GitHub Repository" VerticalAlignment="Center" />
+                                        <ic:SymbolIcon Symbol="Open" FontSize="12" />
+                                    </StackPanel>
+                                </HyperlinkButton>
+                            </StackPanel>
+                        </Border>
+                    </Expander>
+
+                </StackPanel>
+            </Border>
+        </ScrollViewer>
+
+        <!-- Desktop Drag & Drop Overlay -->
+        <Border x:Name="HomeDropOverlay"
+                IsVisible="False"
+                IsHitTestVisible="False"
+                Background="{DynamicResource SmokeFillColorDefaultBrush}"
+                Padding="24">
+            <Border HorizontalAlignment="Center" VerticalAlignment="Center"
+                    MaxWidth="420" Padding="28,24" CornerRadius="12"
+                    Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}"
+                    BorderBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                    BorderThickness="2"
+                    BoxShadow="0 16 40 0 #5C000000">
+                <StackPanel Spacing="10" HorizontalAlignment="Center">
+                    <Border Width="52" Height="52" CornerRadius="12" HorizontalAlignment="Center"
+                            Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}">
+                        <ic:SymbolIcon Symbol="ArrowUpload" FontSize="24"
+                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                    </Border>
+                    <TextBlock Text="Drop to play" Classes="Title" HorizontalAlignment="Center" />
+                    <TextBlock Text=".osz, .zip, or beatmap folder"
+                               Classes="Caption" TextWrapping="Wrap" TextAlignment="Center" />
+                </StackPanel>
+            </Border>
+        </Border>
+    </Panel>
 </pages:PageViewBase>

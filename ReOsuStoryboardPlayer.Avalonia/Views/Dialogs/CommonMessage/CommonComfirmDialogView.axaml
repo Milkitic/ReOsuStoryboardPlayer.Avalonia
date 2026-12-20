@@ -5,8 +5,11 @@
     xmlns:commonMessage="clr-namespace:ReOsuStoryboardPlayer.Avalonia.ViewModels.Dialogs.CommonMessage"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="using:ReOsuStoryboardPlayer.Avalonia.UI"
     xmlns:dialogs="clr-namespace:ReOsuStoryboardPlayer.Avalonia.Views.Dialogs"
-    Width="400"
+    MinWidth="280"
+    MaxWidth="420"
+    ui:PercentRelativePageLayout.WidthPercent="0.86"
     x:DataType="commonMessage:CommonComfirmDialogViewModel"
     mc:Ignorable="d">
     <Design.DataContext>
@@ -14,19 +17,24 @@
     </Design.DataContext>
     <StackPanel>
         <TextBlock
-            Margin="10"
+            Margin="20,16"
             Text="{Binding Content}"
             TextWrapping="WrapWithOverflow" />
-        <Grid ColumnDefinitions="*,*">
-            <Button
-                Classes="DialogButton"
-                Command="{Binding YesCommand}"
-                Content="{Binding YesButtonContent}" />
-            <Button
-                Grid.Column="1"
-                Classes="DialogButton"
-                Command="{Binding NoCommand}"
-                Content="{Binding NoButtonContent}" />
-        </Grid>
+        <Border Padding="20,12"
+                Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}"
+                BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,1,0,0">
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <Button
+                    Classes="DialogButton accent"
+                    Command="{Binding YesCommand}"
+                    Content="{Binding YesButtonContent}" />
+                <Button
+                    Grid.Column="1"
+                    Classes="DialogButton"
+                    Command="{Binding NoCommand}"
+                    Content="{Binding NoButtonContent}" />
+            </Grid>
+        </Border>
     </StackPanel>
 </dialogs:DialogViewBase>

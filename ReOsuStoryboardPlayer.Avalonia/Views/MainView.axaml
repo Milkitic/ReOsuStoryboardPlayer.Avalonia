@@ -4,17 +4,24 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:ReOsuStoryboardPlayer.Avalonia.ViewModels"
              xmlns:views="clr-namespace:AvaloniaDialogs.Views;assembly=AvaloniaDialogs"
+             xmlns:dialogHost="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="ReOsuStoryboardPlayer.Avalonia.Views.MainView"
              x:DataType="vm:MainViewModel">
     <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-         to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
         <vm:MainViewModel />
     </Design.DataContext>
 
     <InputPaneAwareDecorator Behavior="Resize">
         <views:ReactiveDialogHost OverlayBackground="{DynamicResource SmokeFillColorDefaultBrush}"
+                                  Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}"
+                                  DialogMargin="0"
+                                  Padding="0"
+                                  dialogHost:DialogHostStyle.CornerRadius="8"
+                                  dialogHost:DialogHostStyle.BorderThickness="1"
+                                  dialogHost:DialogHostStyle.BorderBrush="{DynamicResource SurfaceStrokeColorFlyoutBrush}"
+                                  dialogHost:DialogHostStyle.BoxShadow="0 16 40 0 #5C000000, 0 2 8 0 #26000000"
+                                  dialogHost:DialogHostStyle.ClipToBounds="False"
                                   IsMultipleDialogsEnabled="True">
             <TransitioningContentControl Content="{Binding PageNavigationManager.CurrentPageViewModel}" />
         </views:ReactiveDialogHost>

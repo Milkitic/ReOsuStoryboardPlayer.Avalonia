@@ -1,7 +1,9 @@
 ﻿using System;
+using System.IO;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
@@ -16,6 +18,8 @@ using ReOsuStoryboardPlayer.Avalonia.Services.Render;
 using ReOsuStoryboardPlayer.Avalonia.Services.Storyboards;
 using ReOsuStoryboardPlayer.Avalonia.Services.Window;
 using ReOsuStoryboardPlayer.Avalonia.Utils.MethodExtensions;
+using ReOsuStoryboardPlayer.Avalonia.Utils.SimpleFileSystem;
+using ReOsuStoryboardPlayer.Avalonia.Utils.SimpleFileSystem.Impl.AvaloniaStorageProvider;
 using ReOsuStoryboardPlayer.Avalonia.Utils.SimpleFileSystem.Impl.Zip;
 using ReOsuStoryboardPlayer.Avalonia.ViewModels.Dialogs.OpenStoryboard;
 using ReOsuStoryboardPlayer.Avalonia.ViewModels.Pages.Play;
@@ -114,7 +118,7 @@ public partial class HomePageViewModel : PageViewModelBase
     {
         try
         {
-            using var loadingDialog = new LoadingDialogViewModel();
+            using var loadingDialog = new LoadingDialogViewModel($"Downloading beatmap #{beatmapSetId}…");
             dialogManager.ShowDialog(loadingDialog).NoWait();
             await loadingDialog.WaitForAttachedView();
 
@@ -147,7 +151,7 @@ public partial class HomePageViewModel : PageViewModelBase
             if (instance is null || token.IsCancellationRequested)
                 return;
 
-            using var loadingDialog = new LoadingDialogViewModel();
+            using var loadingDialog = new LoadingDialogViewModel("Preparing audio and player…");
             dialogManager.ShowDialog(loadingDialog).NoWait();
             await loadingDialog.WaitForAttachedView();
 
@@ -158,6 +162,65 @@ public partial class HomePageViewModel : PageViewModelBase
             var msg = e.Message;
             logger.LogErrorEx(e, $"open storyboard dialog throw exception: {e.Message}");
             await dialogManager.ShowMessageDialog(msg, DialogMessageType.Error);
+        }
+    }
+
+    internal async Task LoadDroppedItemAsync(IStorageItem item, CancellationToken token = default)
+    {
+        if (item is null || LoadStoryboardInstanceCommand.IsRunning)
+            return;
+
+        try
+        {
+            if (item is IStorageFolder folder)
+            {
+                using var loadingDialog = new LoadingDialogViewModel("Scanning dropped beatmap folder…");
+                dialogManager.ShowDialog(loadingDialog).NoWait();
+                await loadingDialog.WaitForAttachedView();
+
+                var dir = await AvaloniaStorageProviderFileSystemBuilder.LoadFromAvaloniaStorageFolder(folder);
+                var instance = await storyboardLoader.LoadStoryboard(dir);
+                if (token.IsCancellationRequested)
+                {
+                    instance?.Dispose();
+                    return;
+                }
+
+                await LoadStoryboardInstance(instance, token);
+            }
+            else if (item is IStorageFile file)
+            {
+                if (!file.Name.EndsWith(".osz", StringComparison.OrdinalIgnoreCase) &&
+                    !file.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                {
+                    await dialogManager.ShowMessageDialog(
+                        "Please drop a .osz/.zip beatmap archive or an unpacked beatmap folder.",
+                        DialogMessageType.Error);
+                    return;
+                }
+
+                using var loadingDialog = new LoadingDialogViewModel("Reading dropped beatmap archive…");
+                dialogManager.ShowDialog(loadingDialog).NoWait();
+                await loadingDialog.WaitForAttachedView();
+
+                using var fs = await file.OpenReadAsync();
+                using var ms = new MemoryStream();
+                await fs.CopyToAsync(ms, token);
+                var dir = await ZipFileSystemBuilder.LoadFromZipFileBytes(ms.ToArray());
+                var instance = await storyboardLoader.LoadStoryboard(dir);
+                if (token.IsCancellationRequested)
+                {
+                    instance?.Dispose();
+                    return;
+                }
+
+                await LoadStoryboardInstance(instance, token);
+            }
+        }
+        catch (Exception e)
+        {
+            logger.LogErrorEx(e, $"load dropped storyboard throw exception: {e.Message}");
+            await dialogManager.ShowMessageDialog(e.Message, DialogMessageType.Error);
         }
     }
 
@@ -193,14 +256,5 @@ public partial class HomePageViewModel : PageViewModelBase
         {
             await dialogManager.ShowMessageDialog($"Could not restart the player. {e.Message}", DialogMessageType.Error);
         }
-    }
-
-    [RelayCommand]
-    private async Task SaveSetting(CancellationToken token = default)
-    {
-        if (await SettingsStore.Flush(force: true))
-            await dialogManager.ShowMessageDialog("Settings saved.");
-        else if (SettingsStore.Error != null)
-            await dialogManager.ShowMessageDialog(SettingsStore.Error, DialogMessageType.Error);
     }
 }

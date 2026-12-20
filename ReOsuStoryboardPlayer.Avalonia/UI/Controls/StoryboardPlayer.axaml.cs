@@ -5,6 +5,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Media.Transformation;
 using Avalonia.OpenGL;
 using Avalonia.Rendering.Composition;
 using Avalonia.Skia;
@@ -62,6 +63,7 @@ public partial class StoryboardPlayer : UserControl
     {
         InitializeComponent();
         PropertyChanged += OnVisibilityChanged;
+        PerformanceOverlay.SizeChanged += (_, _) => PerformanceOverlayBoundsChanged?.Invoke();
     }
 
     public StoryboardInstance StoryboardInstance
@@ -162,7 +164,39 @@ public partial class StoryboardPlayer : UserControl
         }
     }
 
+    internal event Action PerformanceOverlayBoundsChanged;
+
+    internal double PerformanceOverlayRightEdge
+    {
+        get
+        {
+            if (!PerformanceOverlay.IsVisible)
+                return 0;
+            var width = PerformanceOverlay.Bounds.Width > 0
+                ? PerformanceOverlay.Bounds.Width
+                : PerformanceOverlay.DesiredSize.Width;
+            return PerformanceOverlay.Margin.Left + (width > 0 ? width : 220);
+        }
+    }
+
     internal void Suspend() => visual?.SendHandlerMessage(StoryboardVisual.Suspend);
+
+    internal void SetPerformanceOverlayTopOffset(double offsetY, bool animate = true)
+    {
+        if (PerformanceOverlay == null)
+            return;
+
+        if (!animate)
+        {
+            var saved = PerformanceOverlay.Transitions;
+            PerformanceOverlay.Transitions = null;
+            PerformanceOverlay.RenderTransform = TransformOperations.Parse($"translateY({offsetY:F0}px)");
+            PerformanceOverlay.Transitions = saved;
+            return;
+        }
+
+        PerformanceOverlay.RenderTransform = TransformOperations.Parse($"translateY({offsetY:F0}px)");
+    }
 
     internal void RefreshFrame()
     {
@@ -175,7 +209,7 @@ public partial class StoryboardPlayer : UserControl
             return;
         }
 
-        var mapIsWide = storyboardInstance?.Info.IsWidescreenStoryboard ?? false;
+        var mapIsWide = storyboardInstance?.Info?.IsWidescreenStoryboard ?? false;
         var wide = storyboardPlayerSetting?.UseWidescreen(mapIsWide) ?? mapIsWide;
         var showPerformance = storyboardPlayerSetting?.ShowPerformanceOverlay == true && storyboardInstance != null;
         PerformanceOverlay.IsVisible = showPerformance;
@@ -183,7 +217,7 @@ public partial class StoryboardPlayer : UserControl
             ? new PlaybackStatistics((Application.Current as App)?.RootServiceProvider?.GetService<IGraphicsService>()?.GetStatus())
             : null;
         if (showPerformance)
-            PerformanceText.Text = statistics == null ? "FPS  ·  Paused" : "FPS  --    Avg frame  -- ms";
+            PerformanceText.Text = statistics == null ? "FPS  Paused" : "FPS  --    Avg frame  -- ms";
 
         visual.SendHandlerMessage(new Playback(storyboardInstance?.Updater, storyboardInstance?.Resource, audioPlayer, wide,
             storyboardPlayerSetting?.FilterQuality ?? StoryboardFilterQuality.Low,

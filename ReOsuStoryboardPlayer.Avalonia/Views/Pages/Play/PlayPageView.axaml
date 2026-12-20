@@ -1,7 +1,8 @@
 <pages:PageViewBase
     x:Class="ReOsuStoryboardPlayer.Avalonia.Views.Pages.Play.PlayPageView"
     xmlns="https://github.com/avaloniaui"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ic="using:FluentIcons.Avalonia"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ic="using:FluentIcons.Avalonia"
     xmlns:controls="clr-namespace:ReOsuStoryboardPlayer.Avalonia.UI.Controls"
     xmlns:converters="using:ReOsuStoryboardPlayer.Avalonia.UI.ValueConverters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -9,25 +10,63 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:pages="clr-namespace:ReOsuStoryboardPlayer.Avalonia.Views.Pages"
     x:DataType="vm:PlayPageViewModel"
-    d:DesignHeight="450"
-    d:DesignWidth="800"
+    Focusable="True"
+    d:DesignHeight="540"
+    d:DesignWidth="960"
     mc:Ignorable="d">
     <Design.DataContext>
         <vm:PlayPageViewModel />
     </Design.DataContext>
+
     <UserControl.Styles>
-        <Style Selector="FlyoutPresenter.mySpecialClass">
-            <Setter Property="Padding" Value="10,5" />
+        <Style Selector="Border#TopHud">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="IsHitTestVisible" Value="True" />
+            <Setter Property="RenderTransform" Value="translateY(0px)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.200" Easing="0,0 0,1" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.220" Easing="0,0 0,1" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border#TopHud.hud-hidden">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="RenderTransform" Value="translateY(-16px)" />
+        </Style>
+
+        <Style Selector="Border#ControlPanel">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="IsHitTestVisible" Value="True" />
+            <Setter Property="RenderTransform" Value="translateY(0px)" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.200" Easing="0,0 0,1" />
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.220" Easing="0,0 0,1" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border#ControlPanel.hud-hidden">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="RenderTransform" Value="translateY(18px)" />
         </Style>
     </UserControl.Styles>
+
     <Interaction.Behaviors>
         <ExecuteCommandOnKeyDownBehavior Command="{Binding CancelFullScreenCommand}" Key="Escape" />
     </Interaction.Behaviors>
-    <Panel IsVisible="{Binding StoryboardInstance,Converter={x:Static ObjectConverters.IsNotNull}}">
-        <!-- 播放界面 -->
-        <controls:StoryboardPlayer x:Name="Player" PlayerSetting="{Binding StoryboardPlayerSetting}"
+
+    <Panel Background="Black"
+           IsVisible="{Binding StoryboardInstance, Converter={x:Static ObjectConverters.IsNotNull}}">
+
+        <!-- ==================== Storyboard Stage ==================== -->
+        <controls:StoryboardPlayer x:Name="Player"
+                                   PlayerSetting="{Binding StoryboardPlayerSetting}"
                                    StoryboardInstance="{Binding StoryboardInstance}"
-                                   AudioPlayer="{Binding AudioPlayer}" Background="Transparent">
+                                   AudioPlayer="{Binding AudioPlayer}"
+                                   Background="Transparent">
             <Interaction.Behaviors>
                 <PointerPressedTrigger>
                     <InvokeCommandAction Command="{Binding ShowOrHideControlPanelCommand}"
@@ -35,130 +74,236 @@
                 </PointerPressedTrigger>
             </Interaction.Behaviors>
         </controls:StoryboardPlayer>
-        <Border x:Name="ControlPanel" IsVisible="{Binding IsControlPanelVisible}" CornerRadius="8"
-                Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}"
-                VerticalAlignment="Bottom" Margin="12,20" MaxWidth="700">
-            <!-- Reuse the controls while the storyboard redraws underneath them. -->
-            <Border.CacheMode>
-                <BitmapCache SnapsToDevicePixels="True" />
-            </Border.CacheMode>
-            <Grid Margin="14,10" RowDefinitions="Auto,Auto,Auto">
-                <!--Info-->
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
-                    <Button Classes="IconButton" Command="{Binding ReturnHomeCommand}"
-                            IsEnabled="{Binding !LoadStoryboardInstanceCommand.IsRunning}"
-                            AutomationProperties.Name="Back to home" ToolTip.Tip="Back to home">
-                        <ic:SymbolIcon FontSize="20" Symbol="Home" IconVariant="Filled" />
-                    </Button>
-                    <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold"
-                               TextTrimming="CharacterEllipsis" IsHitTestVisible="False">
-                        <TextBlock.Text>
-                            <MultiBinding StringFormat="{}{0} - {1}[{2}]">
-                                <Binding Path="StoryboardInstance.StoryboardInfo.Artist" />
-                                <Binding Path="StoryboardInstance.StoryboardInfo.Title" />
-                                <Binding Path="StoryboardInstance.StoryboardInfo.DifficultyName" />
-                            </MultiBinding>
-                        </TextBlock.Text>
-                    </TextBlock>
-                    <Button Grid.Column="2" Classes="IconButton" Command="{Binding ExportVideoCommand}"
-                            IsVisible="{Binding CanExportVideo}" IsEnabled="{Binding AudioPlayer.IsAvaliable}"
-                            AutomationProperties.Name="Export MP4" ToolTip.Tip="Export MP4">
-                        <ic:SymbolIcon FontSize="20" Symbol="ArrowExport" IconVariant="Filled" />
-                    </Button>
-                </Grid>
-                <!--Control Buttons-->
-                <FlexPanel Grid.Row="1" Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
-                           ColumnSpacing="6" RowSpacing="4">
-                    <StackPanel Orientation="Horizontal">
-                        <ic:SymbolIcon Width="20" Height="20" IconVariant="Filled" IsHitTestVisible="False"
-                                       Symbol="{Binding AudioPlayer.IsPlaying, Converter={x:Static converters:PlaybackConverters.StatusIcon}, FallbackValue=RecordStop}"
-                                       Foreground="{Binding #statusText.Foreground}" />
-                        <TextBlock x:Name="statusText" VerticalAlignment="Center" Margin="6,0,17,0" IsHitTestVisible="False"
-                                   Text="{Binding AudioPlayer.IsPlaying, Converter={x:Static converters:PlaybackConverters.StatusText}, FallbackValue='Not loaded'}"
-                                   Foreground="{Binding AudioPlayer.IsPlaying, Converter={x:Static converters:PlaybackConverters.StatusBrush}, FallbackValue=PaleVioletRed}" />
 
-                        <TextBlock VerticalAlignment="Center" IsHitTestVisible="False"
-                                   FontFamily="Courier New"
-                                   Text="{Binding CurrentAudioTime,Converter={StaticResource TimeSpanToStringValueConverter}}" />
-                        <TextBlock VerticalAlignment="Center" Margin="5,0" Text="/" IsHitTestVisible="False" />
-                        <TextBlock VerticalAlignment="Center" IsHitTestVisible="False"
-                                   FontFamily="Courier New"
-                                   Text="{Binding AudioPlayer.Duration,Converter={StaticResource TimeSpanToStringValueConverter}}" />
+        <!-- ==================== Dark Cinema Fluent 2 HUD Overlay ==================== -->
+        <ThemeVariantScope RequestedThemeVariant="Dark">
+            <Panel>
 
-                        <Button Classes="IconButton" AutomationProperties.Name="Jump to audio time">
-                            <ic:SymbolIcon FontSize="20" Symbol="ShiftsActivity"
-                                           IconVariant="Filled" />
-                            <Button.Flyout>
-                                <Flyout Placement="Top" ShowMode="Standard">
-                                    <StackPanel>
-                                        <TextBlock Margin="0,0,0,5" Text="Jump to audio time" />
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBox Margin="0,0,10,0" Name="jumpToInput" Width="100"
-                                                     UseFloatingPlaceholder="False"
-                                                     PlaceholderText="ms" />
-                                            <Button Content="Go" Command="{Binding JumpToTimeCommand}"
-                                                    CommandParameter="{Binding #jumpToInput.Text}" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Flyout>
-                            </Button.Flyout>
-                        </Button>
-                    </StackPanel>
-                    <Button Classes="IconButton" Command="{Binding PlayOrPauseCommand}"
-                            AutomationProperties.Name="Play or pause">
-                        <ic:SymbolIcon FontSize="40" IconVariant="Filled"
-                                       Symbol="{Binding AudioPlayer.IsPlaying, Converter={x:Static converters:PlaybackConverters.PlayPauseIcon}}" />
-                    </Button>
-                    <StackPanel Orientation="Horizontal">
-                        <Button Command="{Binding VolumeMuteOrNotCommand}" AutomationProperties.Name="Toggle mute"
-                                Classes="IconButton">
-                            <ic:SymbolIcon FontSize="20" IconVariant="Filled"
-                                           Symbol="{Binding PlaybackVolume, Converter={x:Static converters:PlaybackConverters.VolumeIcon}}" />
+                <!-- Top Floating Header Bar -->
+                <Border x:Name="TopHud"
+                        Classes.hud-hidden="{Binding !IsControlPanelVisible}"
+                        VerticalAlignment="Top"
+                        HorizontalAlignment="Stretch"
+                        MaxWidth="960"
+                        Margin="12,12,12,0"
+                        Padding="8,6"
+                        CornerRadius="10"
+                        Background="#DB1B1D22"
+                        BorderBrush="#24FFFFFF"
+                        BorderThickness="1"
+                        BoxShadow="0 8 24 0 #55000000">
+                    <!-- Reuse the HUD bitmap while the storyboard redraws underneath. -->
+                    <Border.CacheMode>
+                        <BitmapCache SnapsToDevicePixels="True" />
+                    </Border.CacheMode>
+
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                        <Button Classes="IconButton"
+                                Command="{Binding ReturnHomeCommand}"
+                                IsEnabled="{Binding !LoadStoryboardInstanceCommand.IsRunning}"
+                                AutomationProperties.Name="Back to home"
+                                ToolTip.Tip="Back to home">
+                            <ic:SymbolIcon FontSize="20" Symbol="Home" IconVariant="Filled" />
                         </Button>
 
-                        <!-- 音量Slider -->
-                        <Slider Minimum="0"
-                                Maximum="1"
-                                Width="100"
-                                VerticalAlignment="Center"
-                                Margin="2,0,10,0"
-                                Value="{Binding PlaybackVolume, Mode=TwoWay}"
-                                TickFrequency="0.01"
-                                IsSnapToTickEnabled="False" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2" IsHitTestVisible="False">
+                            <TextBlock Text="{Binding StoryboardHeadline}"
+                                       Classes="BodyStrong"
+                                       TextTrimming="CharacterEllipsis" />
+                            <StackPanel Orientation="Horizontal" Spacing="8"
+                                        IsVisible="{Binding HasStoryboardMetadata}">
+                                <TextBlock Text="{Binding StoryboardDifficulty, StringFormat='[{0}]'}"
+                                           IsVisible="{Binding !!StoryboardDifficulty}"
+                                           Classes="Caption"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding StoryboardCreator}"
+                                           IsVisible="{Binding !!StoryboardCreator}"
+                                           Classes="Caption"
+                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </StackPanel>
 
-                        <ToggleButton Content="FPS" Margin="0,0,4,0" VerticalAlignment="Center"
-                                      AutomationProperties.Name="Show performance overlay"
-                                      ToolTip.Tip="Show FPS and frame time"
-                                      IsChecked="{Binding StoryboardPlayerSetting.ShowPerformanceOverlay, Mode=TwoWay}" />
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                            <ToggleButton Classes="TransportPill"
+                                          VerticalAlignment="Center"
+                                          AutomationProperties.Name="Show performance overlay"
+                                          ToolTip.Tip="Toggle FPS overlay"
+                                          IsChecked="{Binding StoryboardPlayerSetting.ShowPerformanceOverlay, Mode=TwoWay}">
+                                <StackPanel Orientation="Horizontal" Spacing="5">
+                                    <ic:SymbolIcon FontSize="16" Symbol="Gauge" />
+                                    <TextBlock Text="FPS" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </ToggleButton>
 
-                        <Button Classes="IconButton" Command="{Binding LoadStoryboardInstanceCommand}"
-                                AutomationProperties.Name="Open storyboard">
-                            <ic:SymbolIcon FontSize="20" Symbol="FolderOpen"
-                                           IconVariant="Filled" />
-                        </Button>
+                            <Button Classes="IconButton"
+                                    Command="{Binding LoadStoryboardInstanceCommand}"
+                                    AutomationProperties.Name="Open storyboard"
+                                    ToolTip.Tip="Open storyboard">
+                                <ic:SymbolIcon FontSize="20" Symbol="FolderOpen" IconVariant="Filled" />
+                            </Button>
 
-                        <Button Classes="IconButton" Command="{Binding ShowOrNotFullScreenCommand}"
-                                AutomationProperties.Name="Toggle fullscreen">
-                            <ic:SymbolIcon FontSize="20" Symbol="FullScreenMaximize"
-                                           IconVariant="Filled" />
-                        </Button>
-                    </StackPanel>
-                </FlexPanel>
-                <!--Timeline-->
-                <Border Grid.Row="2" Height="28" Background="Transparent" Cursor="Hand"
-                        PointerPressed="OnTimelinePressed">
-                    <ProgressBar Minimum="0" Maximum="1" IsHitTestVisible="False"
-                                 VerticalAlignment="Center" AutomationProperties.Name="Playback progress">
-                        <ProgressBar.Value>
-                            <MultiBinding Converter="{StaticResource AudioPlayerProgressConverter}">
-                                <Binding Path="CurrentAudioTime" />
-                                <Binding Path="AudioPlayer.Duration" />
-                                <Binding Path="AudioPlayer.LeadIn" />
-                            </MultiBinding>
-                        </ProgressBar.Value>
-                    </ProgressBar>
+                            <Button Classes="IconButton"
+                                    Command="{Binding ExportVideoCommand}"
+                                    IsVisible="{Binding CanExportVideo}"
+                                    IsEnabled="{Binding AudioPlayer.IsAvaliable, FallbackValue=False}"
+                                    AutomationProperties.Name="Export MP4"
+                                    ToolTip.Tip="Export MP4">
+                                <ic:SymbolIcon FontSize="20" Symbol="ArrowExport" IconVariant="Filled" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
                 </Border>
-            </Grid>
-        </Border>
+
+                <!-- Bottom Floating Media Transport Dock -->
+                <Border x:Name="ControlPanel"
+                        Classes.hud-hidden="{Binding !IsControlPanelVisible}"
+                        VerticalAlignment="Bottom"
+                        HorizontalAlignment="Stretch"
+                        MaxWidth="820"
+                        Margin="12,0,12,16"
+                        Padding="14,4,14,10"
+                        CornerRadius="12"
+                        Background="#E01B1D22"
+                        BorderBrush="#26FFFFFF"
+                        BorderThickness="1"
+                        BoxShadow="0 12 32 0 #66000000">
+                    <!-- Reuse the controls while the storyboard redraws underneath them. -->
+                    <Border.CacheMode>
+                        <BitmapCache SnapsToDevicePixels="True" />
+                    </Border.CacheMode>
+
+                    <Grid RowDefinitions="Auto,Auto" RowSpacing="4">
+
+                        <!-- Row 0: Custom-drawn Fluent 2 Scrub Timeline -->
+                        <controls:StoryboardSeekBar x:Name="SeekBar"
+                                                    CurrentTime="{Binding CurrentAudioTime}"
+                                                    Duration="{Binding AudioPlayer.Duration, FallbackValue='00:00:00'}"
+                                                    LeadIn="{Binding AudioPlayer.LeadIn, FallbackValue='00:00:00'}"
+                                                    IsEnabled="{Binding AudioPlayer.IsAvaliable, FallbackValue=False}"
+                                                    AccentBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                                    AutomationProperties.Name="Playback timeline" />
+
+                        <!-- Row 1: Responsive FlexPanel Transport Strip -->
+                        <FlexPanel Grid.Row="1"
+                                   Wrap="Wrap"
+                                   AlignItems="Center"
+                                   JustifyContent="SpaceBetween"
+                                   ColumnSpacing="10"
+                                   RowSpacing="6">
+
+                            <!-- Left Cluster: Clickable Timecode Jump (no leading status dot) -->
+                            <Button x:Name="TimeJumpButton"
+                                    Classes="TimePillButton"
+                                    AutomationProperties.Name="Jump to audio time"
+                                    ToolTip.Tip="Jump to time">
+                                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <TextBlock Classes="Caption Mono" FontWeight="SemiBold"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+                                               Text="{Binding CurrentAudioTime, Converter={StaticResource TimeSpanToStringValueConverter}}" />
+                                    <TextBlock Text="/" Classes="Caption" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                    <TextBlock Classes="Caption Mono"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                               Text="{Binding AudioPlayer.Duration, Converter={StaticResource TimeSpanToStringValueConverter}, FallbackValue='00:00.000'}" />
+                                    <ic:SymbolIcon FontSize="16" Symbol="ShiftsActivity" Margin="2,0,0,0"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                                <Button.Flyout>
+                                    <Flyout Placement="Top" ShowMode="Standard"
+                                            Opened="OnJumpFlyoutOpened">
+                                        <StackPanel Spacing="10" MinWidth="220">
+                                            <StackPanel Spacing="2">
+                                                <TextBlock Text="Jump to time" Classes="BodyStrong" />
+                                                <TextBlock Text="ms or mm:ss.fff" Classes="Caption" />
+                                            </StackPanel>
+                                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                <TextBox x:Name="JumpToInput"
+                                                         PlaceholderText="01:23.5 or 45000"
+                                                         KeyDown="OnJumpInputKeyDown"
+                                                         AutomationProperties.Name="Target time" />
+                                                <Button Grid.Column="1" Classes="DialogAction accent" Content="Go"
+                                                        Click="OnJumpGoClicked" />
+                                            </Grid>
+                                            <FlexPanel Wrap="Wrap" ColumnSpacing="6" RowSpacing="6">
+                                                <Button Classes="PresetChip" Content="00:00"
+                                                        Click="OnJumpStartClicked" />
+                                                <Button Classes="PresetChip" Content="-10s"
+                                                        Click="OnJumpMinus10Clicked" />
+                                                <Button Classes="PresetChip" Content="+10s"
+                                                        Click="OnJumpPlus10Clicked" />
+                                            </FlexPanel>
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
+
+                            <!-- Center Cluster: Rewind / Hero Play-Pause / Fast-Forward -->
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <Button Classes="IconButton"
+                                        Command="{Binding SkipBackwardCommand}"
+                                        IsEnabled="{Binding AudioPlayer.IsAvaliable, FallbackValue=False}"
+                                        AutomationProperties.Name="Skip backward 5 seconds"
+                                        ToolTip.Tip="Back 5s (Left)">
+                                    <ic:SymbolIcon FontSize="20" Symbol="Rewind" IconVariant="Filled" />
+                                </Button>
+
+                                <Button Classes="TransportPrimary"
+                                        Command="{Binding PlayOrPauseCommand}"
+                                        IsEnabled="{Binding AudioPlayer.IsAvaliable, FallbackValue=False}"
+                                        AutomationProperties.Name="Play or pause"
+                                        ToolTip.Tip="{Binding AudioPlayer.IsPlaying, Converter={x:Static converters:PlaybackConverters.PlayPauseToolTip}, FallbackValue='Play (Space)'}">
+                                    <ic:SymbolIcon FontSize="20" IconVariant="Filled"
+                                                   Symbol="{Binding AudioPlayer.IsPlaying, Converter={x:Static converters:PlaybackConverters.PlayPauseIcon}, FallbackValue=Play}" />
+                                </Button>
+
+                                <Button Classes="IconButton"
+                                        Command="{Binding SkipForwardCommand}"
+                                        IsEnabled="{Binding AudioPlayer.IsAvaliable, FallbackValue=False}"
+                                        AutomationProperties.Name="Skip forward 5 seconds"
+                                        ToolTip.Tip="Forward 5s (Right)">
+                                    <ic:SymbolIcon FontSize="20" Symbol="FastForward" IconVariant="Filled" />
+                                </Button>
+                            </StackPanel>
+
+                            <!-- Right Cluster: Mute + Volume Slider + Fullscreen -->
+                            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                <Button Classes="IconButton"
+                                        Command="{Binding VolumeMuteOrNotCommand}"
+                                        AutomationProperties.Name="Toggle mute"
+                                        ToolTip.Tip="Mute / Unmute (M)">
+                                    <ic:SymbolIcon FontSize="20" IconVariant="Filled"
+                                                   Symbol="{Binding PlaybackVolume, Converter={x:Static converters:PlaybackConverters.VolumeIcon}}" />
+                                </Button>
+
+                                <Slider Minimum="0"
+                                        Maximum="1"
+                                        Width="92"
+                                        VerticalAlignment="Center"
+                                        Margin="0,0,4,0"
+                                        Value="{Binding PlaybackVolume, Mode=TwoWay}"
+                                        TickFrequency="0.01"
+                                        IsSnapToTickEnabled="False"
+                                        AutomationProperties.Name="Playback volume"
+                                        ToolTip.Tip="{Binding PlaybackVolume, Converter={x:Static converters:PlaybackConverters.VolumePercentText}}" />
+
+                                <Button Classes="IconButton"
+                                        IsVisible="{OnPlatform True, Android=False}"
+                                        Command="{Binding ShowOrNotFullScreenCommand}"
+                                        AutomationProperties.Name="Toggle fullscreen"
+                                        ToolTip.Tip="{Binding IsFullScreen, Converter={x:Static converters:PlaybackConverters.FullScreenToolTip}}">
+                                    <ic:SymbolIcon FontSize="20" IconVariant="Filled"
+                                                   Symbol="{Binding IsFullScreen, Converter={x:Static converters:PlaybackConverters.FullScreenIcon}}" />
+                                </Button>
+                            </StackPanel>
+
+                        </FlexPanel>
+                    </Grid>
+                </Border>
+
+            </Panel>
+        </ThemeVariantScope>
     </Panel>
 </pages:PageViewBase>

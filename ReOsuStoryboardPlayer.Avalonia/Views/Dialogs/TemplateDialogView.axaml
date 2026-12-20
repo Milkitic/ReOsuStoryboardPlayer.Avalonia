@@ -12,15 +12,15 @@
     <Design.DataContext>
         <dialogs:TemplateDialogView />
     </Design.DataContext>
-    <Border>
-        <StackPanel>
-            <Label
-                Margin="5"
-                Content="{Binding MainPageContent.Title}"
-                FontSize="25"
-                FontWeight="Bold" />
-            <Rectangle Height="1" Fill="{DynamicResource DividerStrokeColorDefaultBrush}" />
-            <ContentControl Margin="5" Content="{Binding MainPageContent}" />
-        </StackPanel>
+    <Border CornerRadius="8" ClipToBounds="True"
+            Background="{DynamicResource SolidBackgroundFillColorSecondaryBrush}">
+        <Grid RowDefinitions="Auto,*">
+            <TextBlock
+                Margin="20,16,20,0"
+                Text="{Binding MainPageContent.Title}"
+                Classes="Title"
+                TextTrimming="CharacterEllipsis" />
+            <ContentControl Grid.Row="1" Content="{Binding MainPageContent}" />
+        </Grid>
     </Border>
 </UserControl>

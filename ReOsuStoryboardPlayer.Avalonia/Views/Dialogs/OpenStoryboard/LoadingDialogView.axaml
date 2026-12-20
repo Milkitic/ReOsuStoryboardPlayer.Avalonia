@@ -3,18 +3,35 @@
                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
                 xmlns:ui="using:ReOsuStoryboardPlayer.Avalonia.UI"
+                xmlns:controls="clr-namespace:ReOsuStoryboardPlayer.Avalonia.UI.Controls"
                 xmlns:dialogs="clr-namespace:ReOsuStoryboardPlayer.Avalonia.ViewModels.Dialogs.OpenStoryboard"
                 xmlns:views="clr-namespace:ReOsuStoryboardPlayer.Avalonia.Views;assembly=ReOsuStoryboardPlayer.Avalonia"
-                mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-                Height="150" ui:PercentRelativePageLayout.WidthPercent="0.75"
+                mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="160"
+                MinWidth="300" MaxWidth="440"
+                ui:PercentRelativePageLayout.WidthPercent="0.86"
                 x:DataType="dialogs:LoadingDialogViewModel"
                 x:Class="ReOsuStoryboardPlayer.Avalonia.Views.Dialogs.OpenStoryboard.LoadingDialogView">
     <Design.DataContext>
         <dialogs:LoadingDialogViewModel />
     </Design.DataContext>
 
-    <Grid ColumnDefinitions="Auto,*" Margin="10">
-        <ProgressBar VerticalAlignment="Center" IsIndeterminate="True" Width="50" Height="10" />
-        <TextBlock Grid.Column="1" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding Message}" Margin="4,2" />
-    </Grid>
+    <StackPanel Spacing="12" Margin="20,14,20,18">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+            <controls:FluentLoadingRing Width="36" Height="36" VerticalAlignment="Center"
+                                        AccentBrush="{DynamicResource AccentFillColorDefaultBrush}" />
+            <TextBlock Grid.Column="1" Text="{Binding StageTitle}" Classes="BodyStrong"
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <Border Grid.Column="2" Classes="StatusPill" VerticalAlignment="Center">
+                <TextBlock Text="{Binding ElapsedText}" Classes="Caption Mono" />
+            </Border>
+        </Grid>
+
+        <Border Classes="MetaTile" Padding="10,8" IsVisible="{Binding !!Message}">
+            <TextBlock Text="{Binding Message}"
+                       Classes="Caption Mono"
+                       TextWrapping="Wrap"
+                       MaxLines="3"
+                       TextTrimming="CharacterEllipsis" />
+        </Border>
+    </StackPanel>
 </views:ViewBase>

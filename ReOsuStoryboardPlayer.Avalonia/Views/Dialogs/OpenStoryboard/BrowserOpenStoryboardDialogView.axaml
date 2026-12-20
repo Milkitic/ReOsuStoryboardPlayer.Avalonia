@@ -1,68 +1,196 @@
-﻿<views:ViewBase xmlns="https://github.com/avaloniaui"
-                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-                xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-                xmlns:ui="using:ReOsuStoryboardPlayer.Avalonia.UI"
-                xmlns:dialogs="clr-namespace:ReOsuStoryboardPlayer.Avalonia.ViewModels.Dialogs.OpenStoryboard"
-                xmlns:enum="clr-namespace:ReOsuStoryboardPlayer.Avalonia.Models"
-                xmlns:views="clr-namespace:ReOsuStoryboardPlayer.Avalonia.Views;assembly=ReOsuStoryboardPlayer.Avalonia"
-                mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-                x:DataType="dialogs:OpenStoryboardDialogViewModel"
-                ui:PercentRelativePageLayout.WidthPercent="0.75" ui:PercentRelativePageLayout.MaxHeightPercent="0.75"
-                x:Class="ReOsuStoryboardPlayer.Avalonia.Views.Dialogs.OpenStoryboard.OpenStoryboardDialogView">
+﻿<views:ViewBase
+    x:Class="ReOsuStoryboardPlayer.Avalonia.Views.Dialogs.OpenStoryboard.OpenStoryboardDialogView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ic="using:FluentIcons.Avalonia"
+    xmlns:ui="using:ReOsuStoryboardPlayer.Avalonia.UI"
+    xmlns:dialogs="clr-namespace:ReOsuStoryboardPlayer.Avalonia.ViewModels.Dialogs.OpenStoryboard"
+    xmlns:views="clr-namespace:ReOsuStoryboardPlayer.Avalonia.Views;assembly=ReOsuStoryboardPlayer.Avalonia"
+    mc:Ignorable="d" d:DesignWidth="540" d:DesignHeight="380"
+    x:DataType="dialogs:OpenStoryboardDialogViewModel"
+    MinWidth="300"
+    MaxWidth="560"
+    ui:PercentRelativePageLayout.WidthPercent="0.90"
+    DragDrop.AllowDrop="True">
     <Design.DataContext>
         <dialogs:OpenStoryboardDialogViewModel />
     </Design.DataContext>
 
-    <Border
-        Padding="20,10">
-        <ScrollViewer>
-            <StackPanel>
-                <StackPanel Margin="0,10,0,0">
-                    <RadioButton
-                        IsChecked="{Binding OpenMethod,Converter={StaticResource RadioButtonEnumToBoolConverter},ConverterParameter={x:Static enum:OpenStoryboardMethods.DownloadZipFile}}"
-                        x:Name="zipUrlRadio" Content="Load .zip/.osz file from url:" />
-                    <TextBox PlaceholderText="https://example.url/download/L2857.zip" MinWidth="200"
-                             Text="{Binding DownloadUrl}"
-                             IsEnabled="{Binding ElementName=zipUrlRadio, Path=IsChecked}" />
-                </StackPanel>
+    <Grid RowDefinitions="Auto,*,Auto"
+          ui:PercentRelativePageLayout.MaxHeightPercent="0.86">
 
-                <StackPanel Margin="0,10,0,0">
-                    <RadioButton
-                        IsChecked="{Binding OpenMethod,Converter={StaticResource RadioButtonEnumToBoolConverter},ConverterParameter={x:Static enum:OpenStoryboardMethods.ParseUrl}}"
-                        x:Name="beatmapUrlRadio" Content="Load from osu beatmap url:" />
-                    <TextBox PlaceholderText="https://osu.ppy.sh/beatmapsets/559622" MinWidth="200"
-                             Text="{Binding ParseUrl}"
-                             IsEnabled="{Binding ElementName=beatmapUrlRadio, Path=IsChecked}" />
-                </StackPanel>
-
-                <StackPanel Margin="0,10,0,0">
-                    <RadioButton
-                        IsChecked="{Binding OpenMethod,Converter={StaticResource RadioButtonEnumToBoolConverter},ConverterParameter={x:Static enum:OpenStoryboardMethods.OpenLocalZipFile}}"
-                        x:Name="zipFSPathRadio" Content="Load .zip/.osz file from local filesystem:" />
-                    <StackPanel IsEnabled="{Binding ElementName=zipFSPathRadio,Path= IsChecked}">
-                        <Button Content="Open..." Command="{Binding OpenZipFromLocalFileSystemCommand}" />
-                        <TextBlock Text="{Binding ZipLoadInstance.StoryboardInfo.DisplayName}" />
-                    </StackPanel>
-                </StackPanel>
-
-                <StackPanel Margin="0,10,0,0">
-                    <RadioButton
-                        IsChecked="{Binding OpenMethod,Converter={StaticResource RadioButtonEnumToBoolConverter},ConverterParameter={x:Static enum:OpenStoryboardMethods.OpenLocalBeatmapFolder}}"
-                        x:Name="dirFSPathRadio" Content="Load beatmap folder from local filesystem:" />
-                    <StackPanel IsEnabled="{Binding ElementName=dirFSPathRadio,Path= IsChecked}">
-                        <Button Content="Open..." Command="{Binding OpenFolderFromLocalFileSystemCommand}" />
-                        <TextBlock Text="{Binding FolderLoadInstance.StoryboardInfo.DisplayName}" />
-                    </StackPanel>
-                </StackPanel>
-
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" Margin="5,10,5,5">
-                    <Button HorizontalContentAlignment="Center" HorizontalAlignment="Stretch" Classes="accent"
-                            Command="{Binding ComfirmCommand}" Content="Confirm" />
-                    <Button Grid.Column="1" HorizontalContentAlignment="Center" HorizontalAlignment="Stretch"
-                            Content="Cancel" Command="{Binding CloseCommand}" />
+        <!-- ==================== Segmented Source Switcher ==================== -->
+        <Border Padding="20,14,20,0">
+            <Border Classes="SegmentedTrack">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                    <Button Classes="SegmentedTab"
+                            Classes.active="{Binding IsLocalTab}"
+                            Command="{Binding SelectLocalTabCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <ic:SymbolIcon Symbol="FolderOpen" FontSize="16" />
+                            <TextBlock Text="Local Files" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Grid.Column="1"
+                            Classes="SegmentedTab"
+                            Classes.active="{Binding IsUrlTab}"
+                            Command="{Binding SelectUrlTabCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <ic:SymbolIcon Symbol="Globe" FontSize="16" />
+                            <TextBlock Text="From URL" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </Grid>
+            </Border>
+        </Border>
+
+        <!-- ==================== Scrollable Body ==================== -->
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="12" Margin="20,14,20,16">
+
+                <!-- Tab 1: Local Files + Desktop Drag & Drop -->
+                <Border x:Name="DropTargetBorder"
+                        Classes="DropZone"
+                        IsVisible="{Binding IsLocalTab}"
+                        IsEnabled="{Binding !IsBusy}">
+                    <StackPanel Spacing="12">
+                        <FlexPanel Wrap="Wrap" ColumnSpacing="12" RowSpacing="12">
+                            <Button Classes="ActionCard"
+                                    Flex.Grow="1" Flex.Shrink="1" Flex.Basis="185"
+                                    Command="{Binding OpenZipFromLocalFileSystemCommand}"
+                                    AutomationProperties.Name="Open .osz or .zip beatmap archive">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                    <Border Width="40" Height="40" CornerRadius="8"
+                                            Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}"
+                                            VerticalAlignment="Center">
+                                        <ic:SymbolIcon Symbol="FolderZip" FontSize="20" IconVariant="Filled"
+                                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="Beatmap Archive" Classes="BodyStrong" />
+                                        <TextBlock Text=".osz or .zip file" Classes="Caption"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Grid>
+                            </Button>
+
+                            <Button Classes="ActionCard"
+                                    Flex.Grow="1" Flex.Shrink="1" Flex.Basis="185"
+                                    Command="{Binding OpenFolderFromLocalFileSystemCommand}"
+                                    AutomationProperties.Name="Open unpacked beatmap folder">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                                    <Border Width="40" Height="40" CornerRadius="8"
+                                            Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}"
+                                            VerticalAlignment="Center">
+                                        <ic:SymbolIcon Symbol="FolderOpen" FontSize="20" IconVariant="Filled"
+                                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="Beatmap Folder" Classes="BodyStrong" />
+                                        <TextBlock Text="Unpacked folder" Classes="Caption"
+                                                   TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Grid>
+                            </Button>
+                        </FlexPanel>
+
+                        <StackPanel Orientation="Horizontal" Spacing="6"
+                                    HorizontalAlignment="Center"
+                                    IsVisible="{OnPlatform True, Android=False, Browser=False}">
+                            <ic:SymbolIcon Symbol="ArrowUpload" FontSize="16"
+                                           Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                            <TextBlock Text="Drop .osz, .zip, or folder here"
+                                       Classes="Caption" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Tab 2: Smart URL / BeatmapSet Import -->
+                <Border Classes="SettingsCard"
+                        IsVisible="{Binding IsUrlTab}"
+                        IsEnabled="{Binding !IsBusy}">
+                    <StackPanel Spacing="12">
+                        <FlexPanel Wrap="Wrap" AlignItems="Center" ColumnSpacing="8" RowSpacing="6">
+                            <Button Classes="PresetChip"
+                                    Classes.active="{Binding IsParseUrlMode}"
+                                    Command="{Binding SelectParseUrlModeCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <ic:SymbolIcon Symbol="Globe" FontSize="16" />
+                                    <TextBlock Text="osu! Beatmap" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Classes="PresetChip"
+                                    Classes.active="{Binding IsDownloadZipMode}"
+                                    Command="{Binding SelectDownloadZipModeCommand}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <ic:SymbolIcon Symbol="Link" FontSize="16" />
+                                    <TextBlock Text="Direct .osz / .zip URL" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                        </FlexPanel>
+
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{Binding UrlInputLabel}" Classes="FieldLabel" />
+                            <TextBox x:Name="UrlTextBox"
+                                     Text="{Binding ActiveUrl, Mode=TwoWay}"
+                                     PlaceholderText="{Binding UrlPlaceholder}"
+                                     KeyDown="OnUrlTextBoxKeyDown"
+                                     AutomationProperties.Name="{Binding UrlInputLabel}">
+                                <TextBox.InnerRightContent>
+                                    <Button Classes="IconButton"
+                                            MinWidth="30" MinHeight="28" Padding="6,4" Margin="0,0,2,0"
+                                            Command="{Binding PasteUrlCommand}"
+                                            ToolTip.Tip="Paste from clipboard"
+                                            AutomationProperties.Name="Paste URL">
+                                        <ic:SymbolIcon Symbol="ClipboardPaste" FontSize="16" />
+                                    </Button>
+                                </TextBox.InnerRightContent>
+                            </TextBox>
+                            <TextBlock Text="{Binding UrlHelperText}" Classes="Caption" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
             </StackPanel>
         </ScrollViewer>
-    </Border>
+
+        <!-- ==================== Sticky Fluent 2 Footer ==================== -->
+        <Border Grid.Row="2"
+                Padding="20,12"
+                Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}"
+                BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,1,0,0">
+            <StackPanel Spacing="10">
+                <Border Classes="InfoBar Critical" IsVisible="{Binding !!Error}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <ic:SymbolIcon Symbol="ErrorCircle" IconVariant="Filled" FontSize="16"
+                                       VerticalAlignment="Top" Margin="0,2,0,0"
+                                       Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Error}"
+                                   TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+
+                <FlexPanel Wrap="Wrap" JustifyContent="FlexEnd" AlignItems="Center"
+                           ColumnSpacing="8" RowSpacing="8">
+                    <Button Classes="DialogAction" Content="Cancel"
+                            MinWidth="88"
+                            IsEnabled="{Binding !IsBusy}"
+                            Command="{Binding CloseCommand}" />
+                    <Button Classes="DialogAction accent"
+                            MinWidth="136"
+                            IsVisible="{Binding IsUrlTab}"
+                            IsEnabled="{Binding CanSubmitUrl}"
+                            Command="{Binding ComfirmCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <ic:SymbolIcon Symbol="ArrowDownload" FontSize="16" />
+                            <TextBlock Text="Download &amp; Play" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </FlexPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
 </views:ViewBase>

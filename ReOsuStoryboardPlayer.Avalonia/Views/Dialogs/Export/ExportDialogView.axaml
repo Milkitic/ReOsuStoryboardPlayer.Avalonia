@@ -8,93 +8,365 @@
     xmlns:views="using:ReOsuStoryboardPlayer.Avalonia.Views"
     xmlns:vm="using:ReOsuStoryboardPlayer.Avalonia.ViewModels.Dialogs.Export"
     x:DataType="vm:ExportDialogViewModel"
-    Focusable="{OnPlatform False, Android=True}" AutomationProperties.Name="MP4 export settings"
-    MaxWidth="520" ui:PercentRelativePageLayout.WidthPercent="0.82">
-    <Grid Margin="10,8" RowDefinitions="*,Auto" RowSpacing="14"
-          ui:PercentRelativePageLayout.MaxHeightPercent="0.72">
+    Focusable="{OnPlatform False, Android=True}"
+    AutomationProperties.Name="MP4 export settings"
+    MinWidth="300"
+    MaxWidth="580"
+    ui:PercentRelativePageLayout.WidthPercent="0.90">
+
+    <Grid RowDefinitions="*,Auto"
+          ui:PercentRelativePageLayout.MaxHeightPercent="0.86">
+
+        <!-- ==================== Scrollable Body ==================== -->
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Spacing="12" Margin="0,0,6,0">
-                <StackPanel Spacing="12" IsVisible="{Binding !Completed}" IsEnabled="{Binding !ExportCommand.IsRunning}">
-                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="Width (px)" />
-                            <TextBox Text="{Binding Width, Mode=TwoWay}" input:TextInputOptions.ContentType="Number"
-                                     AutomationProperties.Name="Width in pixels" />
+            <StackPanel Spacing="12" Margin="20,12,20,16">
+
+                <!-- Live Spec Overview Bar -->
+                <Border Classes="MetaTile" IsVisible="{Binding IsConfiguring}">
+                    <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                               ColumnSpacing="12" RowSpacing="6">
+                        <StackPanel Flex.Grow="1" Flex.Basis="200" Spacing="2">
+                            <TextBlock Text="{Binding StoryboardTitle}"
+                                       IsVisible="{Binding !!StoryboardTitle}"
+                                       Classes="BodyStrong" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding ExportSummary}"
+                                       Classes="Caption Mono" TextWrapping="Wrap" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="4">
-                            <TextBlock Text="Height (px)" />
-                            <TextBox Text="{Binding Height, Mode=TwoWay}" input:TextInputOptions.ContentType="Number"
-                                     AutomationProperties.Name="Height in pixels" />
+                        <Border Classes="StatusPill"
+                                IsVisible="{Binding !!EstimatedSizeText}"
+                                Flex.Shrink="0">
+                            <TextBlock Text="{Binding EstimatedSizeText}" Classes="Caption Mono" />
+                        </Border>
+                    </FlexPanel>
+                </Border>
+
+                <!-- ==================== State 1: Configuration Cards ==================== -->
+                <StackPanel Spacing="12" IsVisible="{Binding IsConfiguring}">
+
+                    <!-- Card 1: Video Dimensions & Presets -->
+                    <Border Classes="SettingsCard">
+                        <StackPanel Spacing="12">
+                            <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                       ColumnSpacing="8" RowSpacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <ic:SymbolIcon Symbol="VideoClip" FontSize="16"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock Text="Video" Classes="BodyStrong" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <FlexPanel Wrap="Wrap" AlignItems="Center" ColumnSpacing="14" RowSpacing="6">
+                                    <FlexPanel Wrap="Wrap" AlignItems="Center" ColumnSpacing="6" RowSpacing="6">
+                                        <Button Classes="PresetChip" Classes.active="{Binding Is720p}"
+                                                Content="720p" Command="{Binding ApplyResolutionPresetCommand}"
+                                                CommandParameter="720p" />
+                                        <Button Classes="PresetChip" Classes.active="{Binding Is1080p}"
+                                                Content="1080p" Command="{Binding ApplyResolutionPresetCommand}"
+                                                CommandParameter="1080p" />
+                                        <Button Classes="PresetChip" Classes.active="{Binding Is1440p}"
+                                                Content="1440p" Command="{Binding ApplyResolutionPresetCommand}"
+                                                CommandParameter="1440p" />
+                                        <Button Classes="PresetChip" Classes.active="{Binding Is4K}"
+                                                Content="4K" Command="{Binding ApplyResolutionPresetCommand}"
+                                                CommandParameter="4K" />
+                                    </FlexPanel>
+                                    <FlexPanel Wrap="Wrap" AlignItems="Center" ColumnSpacing="6" RowSpacing="6">
+                                        <Button Classes="PresetChip" Classes.active="{Binding Is30Fps}"
+                                                Content="30 fps" Command="{Binding ApplyFpsPresetCommand}"
+                                                CommandParameter="30" />
+                                        <Button Classes="PresetChip" Classes.active="{Binding Is60Fps}"
+                                                Content="60 fps" Command="{Binding ApplyFpsPresetCommand}"
+                                                CommandParameter="60" />
+                                        <Button Classes="PresetChip" Classes.active="{Binding Is120Fps}"
+                                                Content="120 fps" Command="{Binding ApplyFpsPresetCommand}"
+                                                CommandParameter="120" />
+                                    </FlexPanel>
+                                </FlexPanel>
+                            </FlexPanel>
+
+                            <FlexPanel Wrap="Wrap" ColumnSpacing="10" RowSpacing="10">
+                                <StackPanel Flex.Grow="1" Flex.Shrink="1" Flex.Basis="115" Spacing="4">
+                                    <TextBlock Text="Width" Classes="FieldLabel" />
+                                    <TextBox Text="{Binding Width, Mode=TwoWay}"
+                                             input:TextInputOptions.ContentType="Number"
+                                             AutomationProperties.Name="Width in pixels">
+                                        <TextBox.InnerRightContent>
+                                            <TextBlock Text="px" Classes="InputUnit" />
+                                        </TextBox.InnerRightContent>
+                                    </TextBox>
+                                </StackPanel>
+
+                                <StackPanel Flex.Grow="1" Flex.Shrink="1" Flex.Basis="115" Spacing="4">
+                                    <TextBlock Text="Height" Classes="FieldLabel" />
+                                    <TextBox Text="{Binding Height, Mode=TwoWay}"
+                                             input:TextInputOptions.ContentType="Number"
+                                             AutomationProperties.Name="Height in pixels">
+                                        <TextBox.InnerRightContent>
+                                            <TextBlock Text="px" Classes="InputUnit" />
+                                        </TextBox.InnerRightContent>
+                                    </TextBox>
+                                </StackPanel>
+
+                                <StackPanel Flex.Grow="1" Flex.Shrink="1" Flex.Basis="115" Spacing="4">
+                                    <TextBlock Text="Frame rate" Classes="FieldLabel" />
+                                    <TextBox Text="{Binding Fps, Mode=TwoWay}"
+                                             input:TextInputOptions.ContentType="Number"
+                                             AutomationProperties.Name="Frame rate">
+                                        <TextBox.InnerRightContent>
+                                            <TextBlock Text="fps" Classes="InputUnit" />
+                                        </TextBox.InnerRightContent>
+                                    </TextBox>
+                                </StackPanel>
+                            </FlexPanel>
                         </StackPanel>
-                        <StackPanel Grid.Column="2" Spacing="4">
-                            <TextBlock Text="Frame rate (fps)" />
-                            <TextBox Text="{Binding Fps, Mode=TwoWay}" input:TextInputOptions.ContentType="Number"
-                                     AutomationProperties.Name="Frame rate" />
+                    </Border>
+
+                    <!-- Card 2: Encoding -->
+                    <Border Classes="SettingsCard">
+                        <StackPanel Spacing="10">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <ic:SymbolIcon Symbol="Options" FontSize="16"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="Encoding" Classes="BodyStrong" VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <FlexPanel Wrap="Wrap" ColumnSpacing="10" RowSpacing="10">
+                                <StackPanel Flex.Grow="1" Flex.Shrink="1" Flex.Basis="120" Spacing="4">
+                                    <TextBlock Text="Codec" Classes="FieldLabel" />
+                                    <ComboBox ItemsSource="{Binding Codecs}" HorizontalAlignment="Stretch"
+                                              SelectedIndex="{Binding CodecIndex, Mode=TwoWay}"
+                                              AutomationProperties.Name="Video codec" />
+                                </StackPanel>
+
+                                <StackPanel Flex.Grow="2" Flex.Shrink="1" Flex.Basis="190" Spacing="4">
+                                    <TextBlock Text="Encoder" Classes="FieldLabel" />
+                                    <ComboBox ItemsSource="{Binding Encoders}" HorizontalAlignment="Stretch"
+                                              SelectedItem="{Binding Encoder, Mode=TwoWay}"
+                                              AutomationProperties.Name="Encoder" />
+                                </StackPanel>
+
+                                <StackPanel Flex.Grow="1" Flex.Shrink="1" Flex.Basis="130" Spacing="4">
+                                    <TextBlock Text="Bitrate" Classes="FieldLabel" />
+                                    <TextBox Text="{Binding Bitrate, Mode=TwoWay}"
+                                             input:TextInputOptions.ContentType="Number"
+                                             AutomationProperties.Name="Video bitrate">
+                                        <TextBox.InnerRightContent>
+                                            <TextBlock Text="kb/s" Classes="InputUnit" />
+                                        </TextBox.InnerRightContent>
+                                    </TextBox>
+                                </StackPanel>
+                            </FlexPanel>
                         </StackPanel>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,2*" ColumnSpacing="10">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="Video codec" />
-                            <ComboBox ItemsSource="{Binding Codecs}" HorizontalAlignment="Stretch"
-                                      SelectedIndex="{Binding CodecIndex, Mode=TwoWay}" AutomationProperties.Name="Video codec" />
+                    </Border>
+
+                    <!-- Card 3: Range & Audio -->
+                    <Border Classes="SettingsCard">
+                        <StackPanel Spacing="12">
+                            <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                       ColumnSpacing="8" RowSpacing="6">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <ic:SymbolIcon Symbol="Clock" FontSize="16"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock Text="Range &amp; Audio" Classes="BodyStrong" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <Button Classes="PresetChip"
+                                        IsVisible="{Binding IsCustomRange}"
+                                        Command="{Binding ResetFullRangeCommand}"
+                                        Content="Full range" />
+                            </FlexPanel>
+
+                            <TextBlock Text="{Binding RangeSummary}" Classes="Caption Mono" TextWrapping="Wrap" />
+
+                            <FlexPanel Wrap="Wrap" ColumnSpacing="10" RowSpacing="10">
+                                <StackPanel Flex.Grow="1" Flex.Shrink="1" Flex.Basis="140" Spacing="4">
+                                    <TextBlock Text="Start" Classes="FieldLabel" />
+                                    <TextBox Text="{Binding Start, Mode=TwoWay}"
+                                             input:TextInputOptions.ContentType="Number"
+                                             AutomationProperties.Name="Start in milliseconds">
+                                        <TextBox.InnerRightContent>
+                                            <TextBlock Text="ms" Classes="InputUnit" />
+                                        </TextBox.InnerRightContent>
+                                    </TextBox>
+                                </StackPanel>
+
+                                <StackPanel Flex.Grow="1" Flex.Shrink="1" Flex.Basis="140" Spacing="4">
+                                    <TextBlock Text="End" Classes="FieldLabel" />
+                                    <TextBox Text="{Binding End, Mode=TwoWay}"
+                                             input:TextInputOptions.ContentType="Number"
+                                             AutomationProperties.Name="End in milliseconds">
+                                        <TextBox.InnerRightContent>
+                                            <TextBlock Text="ms" Classes="InputUnit" />
+                                        </TextBox.InnerRightContent>
+                                    </TextBox>
+                                </StackPanel>
+                            </FlexPanel>
+
+                            <Border Classes="SettingRowDivider" />
+
+                            <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                       ColumnSpacing="12" RowSpacing="6">
+                                <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
+                                            Flex.Grow="1" Flex.Basis="200">
+                                    <ic:SymbolIcon Symbol="MusicNote2" FontSize="16"
+                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                    <TextBlock Text="{Binding AudioLabel}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <ToggleSwitch Classes="CompactSwitch"
+                                              IsChecked="{Binding IncludeAudio, Mode=TwoWay}"
+                                              AutomationProperties.Name="{Binding AudioLabel}" />
+                            </FlexPanel>
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="4">
-                            <TextBlock Text="Encoder" />
-                            <ComboBox ItemsSource="{Binding Encoders}" HorizontalAlignment="Stretch"
-                                      SelectedItem="{Binding Encoder, Mode=TwoWay}" AutomationProperties.Name="Encoder" />
+                    </Border>
+
+                    <!-- Card 4: Output File -->
+                    <Border Classes="SettingsCard">
+                        <StackPanel Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <ic:SymbolIcon Symbol="Save" FontSize="16"
+                                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="Output" Classes="BodyStrong" VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <StackPanel IsVisible="{Binding BrowserSave}" Spacing="4">
+                                <TextBlock Text="MP4 file name" Classes="FieldLabel" />
+                                <TextBox Text="{Binding OutputPath, Mode=TwoWay}"
+                                         AutomationProperties.Name="MP4 file name" />
+                            </StackPanel>
+
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding !BrowserSave}">
+                                <TextBox Text="{Binding OutputPath, Mode=OneWay}" IsReadOnly="True"
+                                         ToolTip.Tip="{Binding OutputPath}"
+                                         PlaceholderText="Prompt on export"
+                                         AutomationProperties.Name="Output file" />
+                                <Button Grid.Column="1" Classes="DialogAction" Command="{Binding BrowseCommand}" Padding="12,6">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <ic:SymbolIcon Symbol="FolderOpen" FontSize="16" />
+                                        <TextBlock Text="Browse…" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
                         </StackPanel>
-                    </Grid>
-                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="Bitrate (kb/s)" />
-                            <TextBox Text="{Binding Bitrate, Mode=TwoWay}" input:TextInputOptions.ContentType="Number"
-                                     AutomationProperties.Name="Video bitrate" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Spacing="4">
-                            <TextBlock Text="Start (ms)" />
-                            <TextBox Text="{Binding Start, Mode=TwoWay}" input:TextInputOptions.ContentType="Number"
-                                     AutomationProperties.Name="Start in milliseconds" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="2" Spacing="4">
-                            <TextBlock Text="End (ms)" />
-                            <TextBox Text="{Binding End, Mode=TwoWay}" input:TextInputOptions.ContentType="Number"
-                                     AutomationProperties.Name="End in milliseconds" />
-                        </StackPanel>
-                    </Grid>
-                    <CheckBox IsChecked="{Binding IncludeAudio, Mode=TwoWay}" Content="{Binding AudioLabel}" />
+                    </Border>
                 </StackPanel>
-                <TextBlock IsVisible="{Binding Completed}" Text="Export finished" FontWeight="SemiBold" />
-                <StackPanel IsVisible="{Binding BrowserSave}" Spacing="4" IsEnabled="{Binding !ExportCommand.IsRunning}">
-                    <TextBlock Text="MP4 file name" />
-                    <TextBox Text="{Binding OutputPath, Mode=TwoWay}" IsReadOnly="{Binding Completed}"
-                             AutomationProperties.Name="MP4 file name" />
-                </StackPanel>
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding !BrowserSave}"
-                      IsEnabled="{Binding !ExportCommand.IsRunning}">
-                    <TextBox Text="{Binding OutputPath, Mode=OneWay}" IsReadOnly="True" ToolTip.Tip="{Binding OutputPath}"
-                             PlaceholderText="Choose where to save the MP4" AutomationProperties.Name="Output file" />
-                    <Button Grid.Column="1" Command="{Binding BrowseCommand}" IsVisible="{Binding !Completed}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <ic:SymbolIcon Symbol="FolderOpen" FontSize="16" />
-                            <TextBlock Text="Browse…" />
+
+                <!-- ==================== State 2: Active Exporting View ==================== -->
+                <Border Classes="SettingsCard" Padding="18,16" IsVisible="{Binding IsExporting}">
+                    <StackPanel Spacing="14">
+                        <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                   ColumnSpacing="10" RowSpacing="6">
+                            <StackPanel Spacing="4" Flex.Grow="1" Flex.Basis="180">
+                                <TextBlock Text="Exporting MP4…" Classes="Title" />
+                                <FlexPanel Wrap="Wrap" AlignItems="Center" ColumnSpacing="8" RowSpacing="4">
+                                    <Border Classes="StatusPill">
+                                        <TextBlock Text="{Binding ActiveEncoderName}" Classes="Caption" />
+                                    </Border>
+                                    <TextBlock Text="{Binding ExportSummary}" Classes="Caption Mono"
+                                               VerticalAlignment="Center" />
+                                </FlexPanel>
+                            </StackPanel>
+                            <TextBlock Text="{Binding PercentText}"
+                                       Classes="Title Mono"
+                                       Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                       VerticalAlignment="Center" />
+                        </FlexPanel>
+
+                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding Percent}"
+                                     Height="6" CornerRadius="3"
+                                     AutomationProperties.Name="Export progress" />
+
+                        <FlexPanel Wrap="Wrap" AlignItems="Center" JustifyContent="SpaceBetween"
+                                   ColumnSpacing="10" RowSpacing="4">
+                            <TextBlock Text="{Binding FrameProgressText}" Classes="Caption Mono" />
+                            <TextBlock Text="{Binding SpeedAndEtaText}" Classes="Caption Mono"
+                                       IsVisible="{Binding !!SpeedAndEtaText}" />
+                        </FlexPanel>
+
+                        <Border Classes="SettingRowDivider" IsVisible="{Binding !!OutputPath}" />
+
+                        <TextBlock Text="{Binding OutputPath}"
+                                   IsVisible="{Binding !!OutputPath}"
+                                   Classes="Caption Mono"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{Binding OutputPath}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- ==================== State 3: Completed View ==================== -->
+                <Border Classes="InfoBar Success" Padding="18,16" IsVisible="{Binding Completed}">
+                    <StackPanel Spacing="12">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                            <ic:SymbolIcon Symbol="CheckmarkCircle" IconVariant="Filled" FontSize="28"
+                                           VerticalAlignment="Top"
+                                           Foreground="{DynamicResource SystemFillColorSuccessBrush}" />
+                            <StackPanel Grid.Column="1" Spacing="3">
+                                <TextBlock Text="Export finished" Classes="Title" />
+                                <TextBlock Text="{Binding ExportSummary}" Classes="Caption Mono" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+
+                        <StackPanel Spacing="4" IsVisible="{Binding !!OutputPath}">
+                            <TextBlock Text="Saved file" Classes="FieldLabel" />
+                            <TextBox Text="{Binding OutputPath, Mode=OneWay}" IsReadOnly="True"
+                                     ToolTip.Tip="{Binding OutputPath}"
+                                     AutomationProperties.Name="Exported file path" />
                         </StackPanel>
-                    </Button>
-                </Grid>
+                    </StackPanel>
+                </Border>
+
             </StackPanel>
         </ScrollViewer>
-        <StackPanel Grid.Row="1" Spacing="10">
-            <TextBlock Text="{Binding Error}" IsVisible="{Binding !!Error}" TextWrapping="Wrap" Foreground="DarkOrange" />
-            <StackPanel IsVisible="{Binding ExportCommand.IsRunning}" Spacing="6">
-                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" />
-                <ProgressBar Minimum="0" Maximum="100" Value="{Binding Percent}" AutomationProperties.Name="Export progress" />
+
+        <!-- ==================== Sticky Fluent 2 Footer ==================== -->
+        <Border Grid.Row="1"
+                Padding="20,12"
+                Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}"
+                BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                BorderThickness="0,1,0,0">
+            <StackPanel Spacing="10">
+                <Border Classes="InfoBar Critical" IsVisible="{Binding !!Error}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                        <ic:SymbolIcon Symbol="ErrorCircle" IconVariant="Filled" FontSize="16"
+                                       VerticalAlignment="Top" Margin="0,2,0,0"
+                                       Foreground="{DynamicResource SystemFillColorCriticalBrush}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Error}"
+                                   TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+
+                <FlexPanel Wrap="Wrap" JustifyContent="FlexEnd" AlignItems="Center"
+                           ColumnSpacing="8" RowSpacing="8">
+                    <Button Classes="DialogAction" Content="Cancel export"
+                            MinWidth="112"
+                            IsVisible="{Binding IsExporting}"
+                            Command="{Binding ExportCancelCommand}" />
+
+                    <Button Classes="DialogAction" Content="Close"
+                            MinWidth="88"
+                            IsVisible="{Binding IsConfiguring}"
+                            Command="{Binding CloseCommand}" />
+
+                    <Button Classes="DialogAction accent"
+                            MinWidth="126"
+                            IsVisible="{Binding IsConfiguring}"
+                            IsEnabled="{Binding !BrowseCommand.IsRunning}"
+                            Command="{Binding ExportCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <ic:SymbolIcon Symbol="ArrowExport" FontSize="16" IconVariant="Filled" />
+                            <TextBlock Text="Export MP4" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button Classes="DialogAction" Content="Export again"
+                            MinWidth="110"
+                            IsVisible="{Binding Completed}"
+                            Command="{Binding ExportAgainCommand}" />
+
+                    <Button Classes="DialogAction accent"
+                            Content="Done"
+                            MinWidth="92"
+                            IsVisible="{Binding Completed}"
+                            Command="{Binding CloseCommand}" />
+                </FlexPanel>
             </StackPanel>
-            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                <Button Content="Cancel export" IsVisible="{Binding ExportCommand.IsRunning}"
-                        Command="{Binding ExportCancelCommand}" />
-                <Button Content="Close" IsVisible="{Binding !ExportCommand.IsRunning}" Command="{Binding CloseCommand}" />
-                <Button Classes="accent" Content="Export" IsVisible="{Binding !Completed}" IsEnabled="{Binding !BrowseCommand.IsRunning}"
-                        Command="{Binding ExportCommand}" />
-            </StackPanel>
-        </StackPanel>
+        </Border>
     </Grid>
 </views:ViewBase>

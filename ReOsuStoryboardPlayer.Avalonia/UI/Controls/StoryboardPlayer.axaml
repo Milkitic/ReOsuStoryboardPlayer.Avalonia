@@ -7,13 +7,23 @@
     <Panel IsHitTestVisible="False">
         <Panel x:Name="FrameHost" />
         <Border x:Name="PerformanceOverlay" IsVisible="False"
-                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10"
-                Padding="10,6" Background="#C010141A" CornerRadius="6">
+                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12"
+                Padding="10,6" Background="#CC16181E"
+                BorderBrush="#24FFFFFF" BorderThickness="1"
+                CornerRadius="8" RenderTransform="translateY(0px)">
             <!-- Statistics change twice a second, independently of the storyboard. -->
             <Border.CacheMode>
                 <BitmapCache SnapsToDevicePixels="True" />
             </Border.CacheMode>
-            <TextBlock x:Name="PerformanceText" Foreground="White" FontSize="13" LineHeight="19"
+            <Border.Transitions>
+                <Transitions>
+                    <TransformOperationsTransition Property="RenderTransform"
+                                                   Duration="0:0:0.220"
+                                                   Easing="0,0 0,1" />
+                </Transitions>
+            </Border.Transitions>
+            <TextBlock x:Name="PerformanceText" Foreground="White" FontSize="12" LineHeight="18"
+                       FontFamily="Cascadia Mono, Consolas, Menlo, Courier New, monospace"
                        TextWrapping="Wrap" />
         </Border>
     </Panel>
