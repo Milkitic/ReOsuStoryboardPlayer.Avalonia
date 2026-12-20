@@ -1,5 +1,6 @@
 using System;
 using FFmpeg.AutoGen.Abstractions;
+using Microsoft.Extensions.Logging;
 using ReOsuStoryboardPlayer.Avalonia.Services.Export;
 using static FFmpeg.AutoGen.Bindings.DynamicallyLinked.DynamicallyLinkedBindings;
 using static ReOsuStoryboardPlayer.Avalonia.Desktop.ServiceImplement.Export.MediaBuffer;
@@ -8,15 +9,43 @@ namespace ReOsuStoryboardPlayer.Avalonia.Desktop.ServiceImplement.Export;
 
 internal sealed unsafe class VideoTrack : IDisposable
 {
+    private readonly OffscreenCanvas canvas = new();
+    private D3D11VideoProcessor processor;
     private SwsContext* converter;
     private AVFrame* pixels;
     private AVFrame* yuv;
     private AVFrame* hardware;
     internal AVCodecContext* Context { get; private set; }
-    internal nint Pixels => (nint)pixels->data[0];
-    internal int Stride => pixels->linesize[0];
 
-    internal void Open(VideoExportOptions options, VideoEncoder encoder)
+    internal static VideoTrack Open(VideoExportOptions options, VideoEncoder encoder, ILogger logger)
+    {
+        if (encoder == VideoEncoder.Nvidia)
+        {
+            try { return Create(options, encoder, logger, direct: true); }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                logger.LogInformation(ex, "Direct3D 11 export unavailable, retrying NVENC with system memory");
+            }
+        }
+        return Create(options, encoder, logger, direct: false);
+    }
+
+    private static VideoTrack Create(VideoExportOptions options, VideoEncoder encoder, ILogger logger, bool direct)
+    {
+        var video = new VideoTrack();
+        try
+        {
+            video.Initialize(options, encoder, logger, direct);
+            return video;
+        }
+        catch
+        {
+            video.Dispose();
+            throw;
+        }
+    }
+
+    private void Initialize(VideoExportOptions options, VideoEncoder encoder, ILogger logger, bool direct)
     {
         var hevc = options.Codec == VideoCodec.Hevc;
         var name = encoder switch
@@ -48,6 +77,14 @@ internal sealed unsafe class VideoTrack : IDisposable
         context->pix_fmt = format;
         switch (encoder)
         {
+            case VideoEncoder.Nvidia when direct:
+                processor = new D3D11VideoProcessor();
+                processor.Open(context);
+                canvas.CreateDirect(processor, options);
+                hardware = Require(av_frame_alloc());
+                // Probe the whole blit before opening the MP4 so an unsupported adapter can fall back.
+                Convert(0);
+                break;
             case VideoEncoder.MediaFoundation:
                 Check(av_opt_set_int(context->priv_data, "hw_encoding", 1, 0), "Enable Windows hardware encoding");
                 break;
@@ -60,12 +97,20 @@ internal sealed unsafe class VideoTrack : IDisposable
                 break;
         }
         Check(avcodec_open2(context, codec, null), $"Start {encoder} encoder");
+        if (direct)
+        {
+            logger.LogInformation("Offscreen export renderer: ANGLE, Direct3D 11 NV12, NVENC");
+            return;
+        }
         converter = Require(sws_alloc_context());
         pixels = VideoFrame(options.Width, options.Height, AVPixelFormat.AV_PIX_FMT_BGRA);
         yuv = VideoFrame(options.Width, options.Height, format);
+        canvas.CreateReadback(options, (nint)pixels->data[0], pixels->linesize[0], logger);
     }
 
-    // D3D12VA only accepts hardware surfaces. The other encoders accept system-memory NV12.
+    internal void Render(OffscreenStoryboard storyboard, double timeMs) => canvas.Render(storyboard, timeMs);
+
+    // D3D12VA only accepts hardware surfaces.
     private static void InitializeDirect3D(AVCodecContext* context)
     {
         Check(av_hwdevice_ctx_create(&context->hw_device_ctx, AVHWDeviceType.AV_HWDEVICE_TYPE_D3D12VA,
@@ -81,14 +126,20 @@ internal sealed unsafe class VideoTrack : IDisposable
 
     internal AVFrame* Convert(int index)
     {
-        Check(av_frame_make_writable(yuv), "Prepare video frame");
-        Check(sws_scale_frame(converter, yuv, pixels), "Convert storyboard colors");
+        if (processor == null)
+        {
+            Check(av_frame_make_writable(yuv), "Prepare video frame");
+            Check(sws_scale_frame(converter, yuv, pixels), "Convert storyboard colors");
+        }
         var frame = yuv;
         if (hardware != null)
         {
             av_frame_unref(hardware);
-            Check(av_hwframe_get_buffer(Context->hw_frames_ctx, hardware, 0), "Allocate Direct3D 12 frame");
-            Check(av_hwframe_transfer_data(hardware, yuv, 0), "Upload Direct3D 12 frame");
+            Check(av_hwframe_get_buffer(Context->hw_frames_ctx, hardware, 0), "Allocate Direct3D frame");
+            if (processor != null)
+                processor.Convert(hardware, index);
+            else
+                Check(av_hwframe_transfer_data(hardware, yuv, 0), "Upload Direct3D 12 frame");
             frame = hardware;
         }
         frame->pts = index;
@@ -98,6 +149,9 @@ internal sealed unsafe class VideoTrack : IDisposable
 
     public void Dispose()
     {
+        // ANGLE borrows the texture and FFmpeg device. Tear down the EGL display before releasing either.
+        canvas.Dispose();
+        processor?.Dispose();
         Free(Context);
         Free(hardware);
         Free(yuv);

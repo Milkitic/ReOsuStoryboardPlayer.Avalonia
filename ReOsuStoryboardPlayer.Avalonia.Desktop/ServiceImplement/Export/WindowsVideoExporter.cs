@@ -63,11 +63,11 @@ internal sealed class WindowsVideoExporter(StoryboardLoader loader, ILogger<Wind
         foreach (var encoder in options.Encoder == VideoEncoder.Automatic ? AutomaticOrder : [options.Encoder])
         {
             token.ThrowIfCancellationRequested();
-            using var video = new VideoTrack();
+            VideoTrack track;
             try
             {
                 // A registered codec can still fail to open on this adapter, driver or resolution.
-                video.Open(options, encoder);
+                track = VideoTrack.Open(options, encoder, logger);
             }
             catch (InvalidOperationException ex) when (encoder != VideoEncoder.Software)
             {
@@ -81,8 +81,7 @@ internal sealed class WindowsVideoExporter(StoryboardLoader loader, ILogger<Wind
                 continue;
             }
 
-            using var canvas = new OffscreenCanvas();
-            canvas.Create(video, options, logger);
+            using var video = track;
             using var writer = new Mp4Writer();
             writer.Open(path, video, reader != null);
             progress?.Report(new(encoder, 0, total));
@@ -90,7 +89,7 @@ internal sealed class WindowsVideoExporter(StoryboardLoader loader, ILogger<Wind
             for (var index = 0; index < total; index++)
             {
                 token.ThrowIfCancellationRequested();
-                canvas.Render(scene, video, options.TimeAt(index));
+                video.Render(scene, options.TimeAt(index));
                 writer.WriteVideo(video, index);
                 if (reader != null)
                     writer.WriteAudio(reader, index + 1, options, token);
