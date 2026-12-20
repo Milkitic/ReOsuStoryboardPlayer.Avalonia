@@ -67,7 +67,7 @@ internal sealed class WindowsVideoExporter(StoryboardLoader loader, ILogger<Wind
             try
             {
                 // A registered codec can still fail to open on this adapter, driver or resolution.
-                track = VideoTrack.Open(options, encoder, logger);
+                track = VideoTrack.Open(scene, options, encoder, logger);
             }
             catch (InvalidOperationException ex) when (encoder != VideoEncoder.Software)
             {
@@ -89,8 +89,10 @@ internal sealed class WindowsVideoExporter(StoryboardLoader loader, ILogger<Wind
             for (var index = 0; index < total; index++)
             {
                 token.ThrowIfCancellationRequested();
-                video.Render(scene, options.TimeAt(index));
-                writer.WriteVideo(video, index);
+                // Opening the track already submitted frame zero to verify the encoder.
+                if (index != 0)
+                    video.Submit(scene, index, options.TimeAt(index));
+                writer.DrainVideo(video);
                 if (reader != null)
                     writer.WriteAudio(reader, index + 1, options, token);
                 if (index + 1 < total && Stopwatch.GetElapsedTime(lastProgress).TotalMilliseconds >= 100)

@@ -41,7 +41,7 @@ internal sealed partial class OffscreenCanvas : IDisposable
             throw new InvalidOperationException("ANGLE cannot import a Direct3D device.");
         angleDevice = create(d3d11DeviceAngle, processor.Device, null);
         if (angleDevice == 0)
-            throw new InvalidOperationException("ANGLE could not open the NVENC device.");
+            throw new InvalidOperationException("ANGLE could not open the video device.");
         OpenDisplay(platformDeviceExt, angleDevice, [none]);
         pbuffer = display.CreatePBufferFromClientBuffer(d3dTextureAngle, processor.Texture, [none])
             ?? throw new InvalidOperationException("Cannot draw to the Direct3D texture.");

@@ -53,8 +53,7 @@ internal sealed unsafe class Mp4Writer : IDisposable
         return stream;
     }
 
-    internal void WriteVideo(VideoTrack video, int index) =>
-        Encode(video.Context, videoStream, video.Convert(index));
+    internal void DrainVideo(VideoTrack video) => Drain(video.Context, videoStream, video);
 
     internal void WriteAudio(AudioReader reader, int completed, VideoExportOptions options, CancellationToken token)
     {
@@ -67,29 +66,34 @@ internal sealed unsafe class Mp4Writer : IDisposable
             reader.Fill(samples, token);
             samples->pts = audioPosition;
             samples->duration = samples->nb_samples;
-            Encode(audio, audioStream, samples);
+            Check(avcodec_send_frame(audio, samples), "Submit audio frame");
+            Drain(audio, audioStream);
             audioPosition += samples->nb_samples;
         }
     }
 
     internal void Finish(VideoTrack video)
     {
-        Encode(video.Context, videoStream, null);
+        Check(avcodec_send_frame(video.Context, null), "Flush video encoder");
+        DrainVideo(video);
         if (audio != null)
-            Encode(audio, audioStream, null);
+        {
+            Check(avcodec_send_frame(audio, null), "Flush audio encoder");
+            Drain(audio, audioStream);
+        }
         Check(av_write_trailer(output), "Finish MP4");
         Check(avio_closep(&output->pb), "Close MP4");
     }
 
-    private void Encode(AVCodecContext* codec, AVStream* stream, AVFrame* frame)
+    private void Drain(AVCodecContext* codec, AVStream* stream, VideoTrack video = null)
     {
-        Check(avcodec_send_frame(codec, frame), "Submit frame");
         while (true)
         {
             var result = avcodec_receive_packet(codec, packet);
             if (result == ffmpeg.AVERROR(ffmpeg.EAGAIN) || result == ffmpeg.AVERROR_EOF)
                 break;
             Check(result, "Encode frame");
+            video?.PacketReceived();
             if (stream == videoStream && packet->duration <= 0)
                 packet->duration = 1;
             av_packet_rescale_ts(packet, codec->time_base, stream->time_base);
